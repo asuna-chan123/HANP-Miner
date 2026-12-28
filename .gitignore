@@ -23,6 +23,7 @@ result_*.txt
 *.log
 
 # Experimental / scratch folders and draft files
-scratch/
+scratch/*
+!scratch/dna_scale_data/
 *copy.cpp
 *copy.*
