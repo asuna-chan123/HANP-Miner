@@ -165,6 +165,12 @@ int max_seq_len = 0;
 int mingap = 0, maxgap = 0, top_k = 10;
 RunMode run_mode = RunMode::DFOM_FULL;
 bool quiet_mode = false;
+bool json_mode = false;
+string trace_pattern = "";
+int trace_seq = -1;
+int trace_max_nodes = 300;
+int trace_focus_pos = -1;
+int trace_max_occ = 2000;
 string util_spec = "dna";
 
 // Utility table & active max utility in current database
@@ -922,10 +928,426 @@ double get_peak_ram_mb() {
     return 0.0;
 }
 
+string json_escape(const string &s) {
+    string out;
+    out.reserve(s.size() + 8);
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    char buf[8];
+                    snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    out += buf;
+                } else {
+                    out.push_back((char)c);
+                }
+        }
+    }
+    return out;
+}
+
+struct TraceOccurrence {
+    int occ_index;
+    vector<int> positions;
+    vector<int> node_indices;
+    vector<char> symbols;
+    vector<int> gaps;
+};
+
+void run_trace_mode(const char *filename) {
+    int nseq = (int)sDB.size();
+    if (nseq == 0) {
+        cerr << "Error: empty dataset" << endl;
+        exit(1);
+    }
+
+    // Compute per-sequence NETGAP support breakdown
+    vector<pair<int, int>> seq_supports;
+    long long total_support = 0;
+    int auto_seq = -1;
+    for (int sid = 0; sid < nseq; sid++) {
+        int s = count_netgap_seq(sDB[sid], trace_pattern);
+        total_support += s;
+        if (s > 0 && auto_seq < 0) auto_seq = sid;
+        if (nseq <= 50 || s > 0) {
+            seq_supports.push_back({sid, s});
+        }
+    }
+
+    int target_seq = trace_seq;
+    if (target_seq < 0) {
+        target_seq = (auto_seq >= 0) ? auto_seq : 0;
+    }
+    if (target_seq >= nseq) {
+        cerr << "Error: --seq " << target_seq << " out of range [0, " << (nseq - 1) << "]" << endl;
+        exit(1);
+    }
+
+    const string &S = sDB[target_seq];
+    int m = (int)trace_pattern.size();
+    int len_S = (int)S.size();
+    int ptn_len = m - 1;
+    int minlen = 1;
+    int maxlen = max_seq_len;
+
+    vector<vector<NetNode>> nettree(m);
+    vector<vector<int>> node_occ_id(m);
+    vector<TraceOccurrence> occurrences;
+    int support = 0;
+
+    if (m == 1) {
+        for (int i = 0; i < len_S; i++) {
+            if (S[i] == trace_pattern[0]) {
+                int idx = (int)nettree[0].size();
+                NetNode anode{i, i, i, {}, {}, true, false};
+                nettree[0].push_back(anode);
+                node_occ_id[0].push_back(support);
+                TraceOccurrence occ;
+                occ.occ_index = support;
+                occ.positions.push_back(i);
+                occ.node_indices.push_back(idx);
+                occ.symbols.push_back(S[i]);
+                occurrences.push_back(move(occ));
+                support++;
+            }
+        }
+    } else if (m <= len_S) {
+        vector<NetRange> parent_windows(ptn_len);
+        for (int i = 0; i < len_S; i++) {
+            NetNode anode{i, i, i, {}, {}};
+            if (trace_pattern[0] == S[i]) {
+                nettree[0].push_back(anode);
+            }
+            for (int j = 0; j < ptn_len; j++) {
+                if (trace_pattern[j + 1] == S[i]) {
+                    const auto &parents = nettree[j];
+                    int prev_len = (int)parents.size();
+                    if (prev_len == 0) break;
+
+                    NetRange &window = parent_windows[j];
+                    while (window.first < prev_len && i - parents[window.first].name - 1 > maxgap) {
+                        window.first++;
+                    }
+                    window.past_last = max(window.past_last, window.first);
+                    while (window.past_last < prev_len && i - parents[window.past_last].name - 1 >= mingap) {
+                        window.past_last++;
+                    }
+                    if (window.first == window.past_last) continue;
+
+                    anode.parents = window;
+                    nettree[j + 1].push_back(anode);
+                }
+            }
+        }
+
+        for (int level = 0; level < ptn_len; level++) {
+            auto &parents = nettree[level];
+            const auto &children = nettree[level + 1];
+            int child_count = (int)children.size();
+            NetRange window;
+            for (int parent = 0; parent < (int)parents.size(); parent++) {
+                while (window.first < child_count && children[window.first].parents.past_last <= parent) {
+                    window.first++;
+                }
+                window.past_last = max(window.past_last, window.first);
+                while (window.past_last < child_count && children[window.past_last].parents.first <= parent) {
+                    window.past_last++;
+                }
+                parents[parent].children = window;
+            }
+        }
+
+        for (int i = ptn_len - 1; i >= 0; i--) {
+            const auto &children = nettree[i + 1];
+            for (NetNode &node : nettree[i]) {
+                NetRange links = node.children;
+                node.used = all_of(children.begin() + links.first, children.begin() + links.past_last,
+                                   [](const NetNode &child) { return child.used; });
+                if (node.used) {
+                    node.toleave = false;
+                } else {
+                    node.min_leave = children[links.first].min_leave;
+                    node.max_leave = children[links.past_last - 1].max_leave;
+                }
+            }
+        }
+
+        for (int lv = 0; lv < m; lv++) {
+            node_occ_id[lv].assign(nettree[lv].size(), -1);
+        }
+
+        vector<int> occin(m);
+        for (int position = 0; position < (int)nettree[0].size(); position++) {
+            if (!nettree[0][position].toleave) continue;
+            int root = nettree[0][position].name;
+            int a = nettree[0][position].max_leave - root + 1;
+            int b = nettree[0][position].min_leave - root + 1;
+            if (!((minlen <= a && a <= maxlen) || (minlen <= b && b <= maxlen))) {
+                nettree[0][position].used = true;
+                nettree[0][position].toleave = false;
+                continue;
+            }
+            occin[0] = position;
+            nettree[0][position].used = true;
+            nettree[0][position].toleave = false;
+
+            int j = 1;
+            for (; j < m; j++) {
+                int parent = occin[j - 1];
+                NetRange links = nettree[j - 1][parent].children;
+                int child = links.first;
+                for (; child < links.past_last; child++) {
+                    int a1 = nettree[j][child].max_leave - root + 1;
+                    int b1 = nettree[j][child].min_leave - root + 1;
+                    if (!nettree[j][child].used &&
+                        ((a1 <= maxlen && a1 >= minlen) || (b1 >= minlen && b1 <= maxlen))) {
+                        occin[j] = child;
+                        nettree[j][child].used = true;
+                        nettree[j][child].toleave = false;
+                        break;
+                    }
+                }
+                if (child == links.past_last) {
+                    for (int kk = 0; kk < j; kk++) {
+                        int pos = occin[kk];
+                        nettree[kk][pos].used = false;
+                        nettree[kk][pos].toleave = true;
+                    }
+                    break;
+                }
+            }
+            if (j == m) {
+                TraceOccurrence occ;
+                occ.occ_index = support;
+                for (int lv = 0; lv < m; lv++) {
+                    int idx = occin[lv];
+                    int seq_pos = nettree[lv][idx].name;
+                    node_occ_id[lv][idx] = support;
+                    occ.positions.push_back(seq_pos);
+                    occ.node_indices.push_back(idx);
+                    occ.symbols.push_back(S[seq_pos]);
+                    if (lv > 0) {
+                        occ.gaps.push_back(seq_pos - occ.positions[lv - 1] - 1);
+                    }
+                }
+                occurrences.push_back(move(occ));
+                support++;
+
+                for (int level = ptn_len; level > 0; level--) {
+                    const auto &children = nettree[level];
+                    auto &parents = nettree[level - 1];
+                    int pos = occin[level];
+                    int num = (int)children.size();
+                    for (; pos < num; pos++) {
+                        if (!children[pos].used) break;
+                        NetRange links = children[pos].parents;
+                        for (int i = links.first; i < links.past_last; i++) {
+                            NetNode &parent = parents[i];
+                            if (parent.used) continue;
+                            NetRange siblings = parent.children;
+                            if (all_of(children.begin() + siblings.first, children.begin() + siblings.past_last,
+                                       [](const NetNode &child) { return child.used; })) {
+                                parent.used = true;
+                                parent.toleave = false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Count total nodes & edges, and select subset up to trace_max_nodes
+    struct NodeRef {
+        int level;
+        int idx;
+        int pos;
+    };
+    vector<NodeRef> all_nodes;
+    long long total_edges = 0;
+    for (int lv = 0; lv < m; lv++) {
+        for (int idx = 0; idx < (int)nettree[lv].size(); idx++) {
+            all_nodes.push_back({lv, idx, nettree[lv][idx].name});
+            if (lv < ptn_len) {
+                const NetRange &ch = nettree[lv][idx].children;
+                total_edges += max(0, ch.past_last - ch.first);
+            }
+        }
+    }
+
+    int total_nodes = (int)all_nodes.size();
+    bool truncated = (trace_max_nodes > 0 && total_nodes > trace_max_nodes);
+    vector<vector<bool>> keep_node(m);
+    for (int lv = 0; lv < m; lv++) {
+        keep_node[lv].assign(nettree[lv].size(), !truncated);
+    }
+
+    if (truncated) {
+        if (trace_focus_pos >= 0) {
+            sort(all_nodes.begin(), all_nodes.end(), [](const NodeRef &a, const NodeRef &b) {
+                int da = abs(a.pos - trace_focus_pos);
+                int db = abs(b.pos - trace_focus_pos);
+                if (da != db) return da < db;
+                if (a.pos != b.pos) return a.pos < b.pos;
+                if (a.level != b.level) return a.level < b.level;
+                return a.idx < b.idx;
+            });
+        } else {
+            sort(all_nodes.begin(), all_nodes.end(), [](const NodeRef &a, const NodeRef &b) {
+                if (a.pos != b.pos) return a.pos < b.pos;
+                if (a.level != b.level) return a.level < b.level;
+                return a.idx < b.idx;
+            });
+        }
+        int limit = min(trace_max_nodes, total_nodes);
+        for (int i = 0; i < limit; i++) {
+            keep_node[all_nodes[i].level][all_nodes[i].idx] = true;
+        }
+    }
+
+    int shown_nodes = 0;
+    for (int lv = 0; lv < m; lv++) {
+        for (bool k : keep_node[lv]) {
+            if (k) shown_nodes++;
+        }
+    }
+
+    struct EdgeOut {
+        int src_lv, src_idx;
+        int dst_lv, dst_idx;
+        int gap;
+        bool is_counted;
+        int occ_index;
+    };
+    vector<EdgeOut> shown_edges;
+    for (int lv = 0; lv < ptn_len; lv++) {
+        for (int idx = 0; idx < (int)nettree[lv].size(); idx++) {
+            if (!keep_node[lv][idx]) continue;
+            const NetRange &ch = nettree[lv][idx].children;
+            int src_occ = node_occ_id[lv][idx];
+            for (int c = ch.first; c < ch.past_last; c++) {
+                if (!keep_node[lv + 1][c]) continue;
+                int dst_occ = node_occ_id[lv + 1][c];
+                bool is_counted = (src_occ >= 0 && src_occ == dst_occ);
+                int gap = nettree[lv + 1][c].name - nettree[lv][idx].name - 1;
+                shown_edges.push_back({lv, idx, lv + 1, c, gap, is_counted, is_counted ? src_occ : -1});
+            }
+        }
+    }
+
+    cout << "{\n";
+    cout << "  \"config\": {\n";
+    cout << "    \"file\": \"" << json_escape(filename) << "\",\n";
+    cout << "    \"motif\": \"" << json_escape(trace_pattern) << "\",\n";
+    cout << "    \"mingap\": " << mingap << ",\n";
+    cout << "    \"maxgap\": " << maxgap << ",\n";
+    cout << "    \"seq_index\": " << target_seq << ",\n";
+    cout << "    \"max_nodes\": " << trace_max_nodes << ",\n";
+    cout << "    \"focus_pos\": " << trace_focus_pos << "\n";
+    cout << "  },\n";
+    cout << "  \"seq_index\": " << target_seq << ",\n";
+    cout << "  \"sequence_length\": " << len_S << ",\n";
+    cout << "  \"num_sequences\": " << nseq << ",\n";
+    cout << "  \"support\": " << support << ",\n";
+    cout << "  \"total_support\": " << total_support << ",\n";
+    cout << "  \"total_nodes\": " << total_nodes << ",\n";
+    cout << "  \"total_edges\": " << total_edges << ",\n";
+    cout << "  \"shown_nodes\": " << shown_nodes << ",\n";
+    cout << "  \"shown_edges\": " << shown_edges.size() << ",\n";
+    cout << "  \"truncated\": " << (truncated ? "true" : "false") << ",\n";
+
+    // sequence_supports (capped at 500 entries)
+    cout << "  \"sequence_supports\": [";
+    size_t ss_cap = min((size_t)500, seq_supports.size());
+    for (size_t i = 0; i < ss_cap; i++) {
+        int sid = seq_supports[i].first;
+        if (i > 0) cout << ", ";
+        cout << "{\"seq_index\": " << sid
+             << ", \"length\": " << sDB[sid].size()
+             << ", \"support\": " << seq_supports[i].second << "}";
+    }
+    cout << "],\n";
+
+    // nodes
+    cout << "  \"nodes\": [\n";
+    bool first_node = true;
+    for (int lv = 0; lv < m; lv++) {
+        for (int idx = 0; idx < (int)nettree[lv].size(); idx++) {
+            if (!keep_node[lv][idx]) continue;
+            const NetNode &nd = nettree[lv][idx];
+            int occ_id = node_occ_id[lv][idx];
+            if (!first_node) cout << ",\n";
+            first_node = false;
+            string nid = "L" + to_string(lv) + "_" + to_string(idx);
+            string ch(1, S[nd.name]);
+            cout << "    {\"id\": \"" << nid << "\", \"level\": " << lv
+                 << ", \"index\": " << idx << ", \"pos\": " << nd.name
+                 << ", \"char\": \"" << json_escape(ch) << "\", \"used\": " << (nd.used ? "true" : "false")
+                 << ", \"is_counted\": " << (occ_id >= 0 ? "true" : "false")
+                 << ", \"occ_index\": " << occ_id << "}";
+        }
+    }
+    cout << "\n  ],\n";
+
+    // edges
+    cout << "  \"edges\": [\n";
+    for (size_t i = 0; i < shown_edges.size(); i++) {
+        const auto &e = shown_edges[i];
+        string src_id = "L" + to_string(e.src_lv) + "_" + to_string(e.src_idx);
+        string dst_id = "L" + to_string(e.dst_lv) + "_" + to_string(e.dst_idx);
+        if (i > 0) cout << ",\n";
+        cout << "    {\"source\": \"" << src_id << "\", \"target\": \"" << dst_id
+             << "\", \"gap\": " << e.gap
+             << ", \"is_counted\": " << (e.is_counted ? "true" : "false")
+             << ", \"occ_index\": " << e.occ_index << "}";
+    }
+    cout << "\n  ],\n";
+
+    // occurrences
+    size_t occ_cap = min((size_t)trace_max_occ, occurrences.size());
+    cout << "  \"total_occurrences\": " << occurrences.size() << ",\n";
+    cout << "  \"occurrences\": [\n";
+    for (size_t i = 0; i < occ_cap; i++) {
+        const auto &occ = occurrences[i];
+        if (i > 0) cout << ",\n";
+        cout << "    {\"occ_index\": " << occ.occ_index << ", \"positions\": [";
+        for (size_t j = 0; j < occ.positions.size(); j++) {
+            if (j > 0) cout << ", ";
+            cout << occ.positions[j];
+        }
+        cout << "], \"node_ids\": [";
+        for (size_t j = 0; j < occ.node_indices.size(); j++) {
+            if (j > 0) cout << ", ";
+            cout << "\"L" << j << "_" << occ.node_indices[j] << "\"";
+        }
+        cout << "], \"symbols\": [";
+        for (size_t j = 0; j < occ.symbols.size(); j++) {
+            if (j > 0) cout << ", ";
+            string sym(1, occ.symbols[j]);
+            cout << "\"" << json_escape(sym) << "\"";
+        }
+        cout << "], \"gaps\": [";
+        for (size_t j = 0; j < occ.gaps.size(); j++) {
+            if (j > 0) cout << ", ";
+            cout << occ.gaps[j];
+        }
+        cout << "]}";
+    }
+    cout << "\n  ]\n";
+    cout << "}" << endl;
+}
+
 int main(int argc, const char *argv[]) {
     if (argc < 5) {
         cout << "Usage: " << argv[0]
-             << " <file> <mingap> <maxgap> <k> [mode] [--util <dna|sales|protein|file|a=3,...>] [--quiet]" << endl;
+             << " <file> <mingap> <maxgap> <k> [mode] [--util <dna|sales|protein|file|a=3,...>] [--quiet] [--json] [--trace <pattern> --seq <idx> --max-nodes <n> --focus-pos <pos>]" << endl;
         cout << "Modes: netgap | dfom_seq | dfom_idx | dfom_bound | dfom_full (default)" << endl;
         return 1;
     }
@@ -934,24 +1356,51 @@ int main(int argc, const char *argv[]) {
     mingap = atoi(argv[2]);
     maxgap = atoi(argv[3]);
     top_k = atoi(argv[4]);
-    if (top_k <= 0) {
-        cerr << "Error: k must be > 0" << endl;
-        return 1;
-    }
 
     for (int i = 5; i < argc; i++) {
         string arg = argv[i];
         if (arg == "--quiet" || arg == "-q") {
             quiet_mode = true;
+        } else if (arg == "--json") {
+            json_mode = true;
         } else if (arg == "--util" || arg == "-u") {
             if (i + 1 >= argc) {
                 cerr << "Error: --util requires an argument" << endl;
                 return 1;
             }
             util_spec = argv[++i];
+        } else if (arg == "--trace") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --trace requires a pattern" << endl;
+                return 1;
+            }
+            trace_pattern = argv[++i];
+        } else if (arg == "--seq") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --seq requires an integer" << endl;
+                return 1;
+            }
+            trace_seq = atoi(argv[++i]);
+        } else if (arg == "--max-nodes") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --max-nodes requires an integer" << endl;
+                return 1;
+            }
+            trace_max_nodes = atoi(argv[++i]);
+        } else if (arg == "--focus-pos") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --focus-pos requires an integer" << endl;
+                return 1;
+            }
+            trace_focus_pos = atoi(argv[++i]);
         } else {
             run_mode = parse_mode(arg);
         }
+    }
+
+    if (trace_pattern.empty() && top_k <= 0) {
+        cerr << "Error: k must be > 0" << endl;
+        return 1;
     }
 
     init_utility(util_spec);
@@ -960,6 +1409,11 @@ int main(int argc, const char *argv[]) {
     read_database(filename);
     auto t_read = Clock::now();
     metrics.read_ms = chrono::duration<double, milli>(t_read - t_start).count();
+
+    if (!trace_pattern.empty()) {
+        run_trace_mode(filename);
+        return 0;
+    }
 
     mine_topk_hanp();
 
@@ -976,6 +1430,56 @@ int main(int argc, const char *argv[]) {
     auto t_end = Clock::now();
     metrics.total_ms = chrono::duration<double, milli>(t_end - t_start).count();
     metrics.peak_ram_mb = get_peak_ram_mb();
+
+    if (json_mode) {
+        cout << "{\n";
+        cout << "  \"config\": {\n";
+        cout << "    \"file\": \"" << json_escape(filename) << "\",\n";
+        cout << "    \"mingap\": " << mingap << ",\n";
+        cout << "    \"maxgap\": " << maxgap << ",\n";
+        cout << "    \"k\": " << top_k << ",\n";
+        cout << "    \"mode\": \"" << mode_name(run_mode) << "\",\n";
+        cout << "    \"util\": \"" << json_escape(util_spec) << "\",\n";
+        cout << fixed << setprecision(6);
+        cout << "    \"max_util\": " << max_util << ",\n";
+        cout << "    \"num_sequences\": " << sDB.size() << ",\n";
+        cout << "    \"max_seq_len\": " << max_seq_len << "\n";
+        cout << "  },\n";
+        cout << "  \"summary\": {\n";
+        cout << "    \"mode\": \"" << mode_name(run_mode) << "\",\n";
+        cout << "    \"util\": \"" << json_escape(util_spec) << "\",\n";
+        cout << fixed << setprecision(9);
+        cout << "    \"tau\": " << final_tau << ",\n";
+        cout << fixed << setprecision(3);
+        cout << "    \"total_ms\": " << metrics.total_ms << ",\n";
+        cout << "    \"read_ms\": " << metrics.read_ms << ",\n";
+        cout << "    \"index_ms\": " << metrics.index_ms << ",\n";
+        cout << "    \"intersect_ms\": " << metrics.intersect_ms << ",\n";
+        cout << "    \"peak_ram_mb\": " << metrics.peak_ram_mb << ",\n";
+        cout << "    \"cands\": " << metrics.candidates_generated << ",\n";
+        cout << "    \"pruned_global\": " << metrics.pruned_global << ",\n";
+        cout << "    \"pruned_seq\": " << metrics.pruned_seq << ",\n";
+        cout << "    \"early_stops\": " << metrics.early_stops << ",\n";
+        cout << "    \"seq_calls\": " << metrics.seq_counter_calls << ",\n";
+        cout << "    \"pos_checks\": " << metrics.pos_checks << ",\n";
+        cout << "    \"returned\": " << results.size() << "\n";
+        cout << "  },\n";
+        cout << "  \"patterns\": [\n";
+        for (size_t i = 0; i < results.size(); i++) {
+            if (i > 0) cout << ",\n";
+            cout << "    {\"rank\": " << (i + 1)
+                 << ", \"motif\": \"" << json_escape(results[i].pattern) << "\"";
+            cout << fixed << setprecision(9);
+            cout << ", \"au\": " << results[i].avg_util;
+            cout << fixed << setprecision(3);
+            cout << ", \"au_display\": " << results[i].avg_util
+                 << ", \"support\": " << results[i].support
+                 << ", \"length\": " << results[i].pattern.size() << "}";
+        }
+        cout << "\n  ]\n";
+        cout << "}" << endl;
+        return 0;
+    }
 
     if (!quiet_mode) {
         cout << fixed << setprecision(3);
