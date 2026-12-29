@@ -3,7 +3,7 @@ export type RunMode = 'dfom_full' | 'dfom_bound' | 'dfom_idx' | 'dfom_seq' | 'ne
 export interface DatasetInfo {
   id: string;
   name: string;
-  source: 'sample' | 'upload';
+  source: 'sample' | 'scale' | 'upload';
   num_sequences: number;
   total_symbols: number;
   max_seq_len: number;
@@ -162,6 +162,78 @@ export interface BenchmarkSummaryResponse {
   has_repeats: boolean;
 }
 
+export interface AlgorithmInfo {
+  id: string;
+  name: string;
+  binary: string;
+  mode: string | null;
+  category: 'AU' | 'Support';
+  threshold_type: 'minsup' | 'topk';
+  description: string;
+  available: boolean;
+}
+
+export interface CompareRequest {
+  dataset_id: string;
+  k: number;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  algorithms: string[];
+  repeats: number;
+  minsup_override?: number | null;
+  timeout_sec?: number;
+}
+
+export interface MetricStats {
+  median: number;
+  q1: number;
+  q3: number;
+  iqr: number;
+  min: number;
+  max: number;
+}
+
+export interface CompareRunSample {
+  run_index: number;
+  wall_ms: number;
+  internal_ms: number;
+  peak_ws_mb: number;
+  peak_commit_mb: number;
+  patterns: number;
+  candidates: number;
+}
+
+export interface CompareAlgorithmResult {
+  id: string;
+  name: string;
+  binary: string;
+  category: 'AU' | 'Support';
+  status: 'ok' | 'skipped' | 'timeout' | 'error';
+  note: string;
+  threshold_used: string;
+  repeats: number;
+  wall_ms: MetricStats | null;
+  internal_ms: MetricStats | null;
+  peak_ws_mb: MetricStats | null;
+  peak_commit_mb: MetricStats | null;
+  patterns_returned: number;
+  candidates: number;
+  runs: CompareRunSample[];
+}
+
+export interface CompareResponse {
+  dataset: DatasetInfo;
+  k: number;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  repeats: number;
+  derived_tau: number | null;
+  minsup_used: number | null;
+  results: CompareAlgorithmResult[];
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? '';
 
 async function handleJson<T>(res: Response): Promise<T> {
@@ -233,6 +305,20 @@ export async function uploadBenchmarkCsv(file: File): Promise<BenchmarkSummaryRe
   const res = await fetch(`${API_BASE}/api/benchmark/upload`, {
     method: 'POST',
     body: form,
+  });
+  return handleJson(res);
+}
+
+export async function getAlgorithms(): Promise<AlgorithmInfo[]> {
+  const res = await fetch(`${API_BASE}/api/algorithms`);
+  return handleJson(res);
+}
+
+export async function runComparison(req: CompareRequest): Promise<CompareResponse> {
+  const res = await fetch(`${API_BASE}/api/compare`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
   });
   return handleJson(res);
 }

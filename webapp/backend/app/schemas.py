@@ -10,7 +10,7 @@ RunModeType = Literal["dfom_full", "dfom_bound", "dfom_idx", "dfom_seq", "netgap
 class DatasetInfo(BaseModel):
     id: str
     name: str
-    source: Literal["sample", "upload"]
+    source: Literal["sample", "scale", "upload"]
     num_sequences: int
     total_symbols: int
     max_seq_len: int
@@ -167,3 +167,84 @@ class BenchmarkSummaryResponse(BaseModel):
     ks: list[int]
     modes: list[str]
     has_repeats: bool
+
+
+class AlgorithmInfo(BaseModel):
+    id: str
+    name: str
+    binary: str
+    mode: str | None = None
+    category: Literal["AU", "Support"]
+    threshold_type: Literal["minsup", "topk"]
+    description: str
+    available: bool
+
+
+class CompareRequest(BaseModel):
+    dataset_id: str
+    k: int = Field(20, ge=1, le=5000)
+    mingap: int = Field(0, ge=0, le=1000)
+    maxgap: int = Field(3, ge=0, le=1000)
+    util: str = "dna"
+    algorithms: list[str] = Field(
+        default_factory=lambda: [
+            "hanp_orig",
+            "hanp_fast",
+            "topk_au_netgap",
+            "topk_au_dfom",
+            "tnosp_full",
+            "lowram_full",
+        ]
+    )
+    repeats: int = Field(1, ge=1, le=5)
+    minsup_override: float | None = Field(None, gt=0)
+    timeout_sec: int = Field(60, ge=5, le=240)
+
+
+class MetricStats(BaseModel):
+    median: float
+    q1: float
+    q3: float
+    iqr: float
+    min: float
+    max: float
+
+
+class CompareRunSample(BaseModel):
+    run_index: int
+    wall_ms: float
+    internal_ms: float
+    peak_ws_mb: float
+    peak_commit_mb: float
+    patterns: int
+    candidates: int
+
+
+class CompareAlgorithmResult(BaseModel):
+    id: str
+    name: str
+    binary: str
+    category: Literal["AU", "Support"]
+    status: Literal["ok", "skipped", "timeout", "error"]
+    note: str = ""
+    threshold_used: str = ""
+    repeats: int = 0
+    wall_ms: MetricStats | None = None
+    internal_ms: MetricStats | None = None
+    peak_ws_mb: MetricStats | None = None
+    peak_commit_mb: MetricStats | None = None
+    patterns_returned: int = 0
+    candidates: int = 0
+    runs: list[CompareRunSample] = Field(default_factory=list)
+
+
+class CompareResponse(BaseModel):
+    dataset: DatasetInfo
+    k: int
+    mingap: int
+    maxgap: int
+    util: str
+    repeats: int
+    derived_tau: float | None = None
+    minsup_used: float | None = None
+    results: list[CompareAlgorithmResult]

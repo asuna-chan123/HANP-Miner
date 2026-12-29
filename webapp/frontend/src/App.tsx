@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Cpu } from 'lucide-react';
+import { BarChart3, Cpu, Gauge } from 'lucide-react';
 import {
   getDatasets,
   getHealth,
@@ -13,13 +13,14 @@ import {
   type TraceResponse,
 } from './api';
 import { BenchmarkPanel } from './components/BenchmarkPanel';
+import { ComparePanel } from './components/ComparePanel';
 import { MiningForm } from './components/MiningForm';
 import { NettreeView } from './components/NettreeView';
 import { PatternTable } from './components/PatternTable';
 import { SequenceViewer } from './components/SequenceViewer';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'mining' | 'benchmark'>('mining');
+  const [activeTab, setActiveTab] = useState<'mining' | 'compare' | 'benchmark'>('mining');
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>('');
@@ -172,6 +173,14 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            className={`nav-tab ${activeTab === 'compare' ? 'active' : ''}`}
+            onClick={() => setActiveTab('compare')}
+          >
+            <Gauge size={15} />
+            So sánh thuật toán
+          </button>
+          <button
+            type="button"
             className={`nav-tab ${activeTab === 'benchmark' ? 'active' : ''}`}
             onClick={() => setActiveTab('benchmark')}
           >
@@ -242,6 +251,12 @@ export const App: React.FC = () => {
               </div>
             </div>
           </>
+        ) : activeTab === 'compare' ? (
+          <ComparePanel
+            datasets={datasets}
+            selectedDatasetId={selectedDatasetId}
+            onSelectDataset={setSelectedDatasetId}
+          />
         ) : (
           <BenchmarkPanel />
         )}

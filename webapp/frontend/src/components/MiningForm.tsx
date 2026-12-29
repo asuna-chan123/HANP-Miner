@@ -145,7 +145,7 @@ export const MiningForm: React.FC<MiningFormProps> = ({
             >
               {datasets.map((ds) => (
                 <option key={ds.id} value={ds.id}>
-                  [{ds.source === 'upload' ? 'Tải lên' : 'Mẫu'}] {ds.name} ({ds.num_sequences} seq, {ds.total_symbols.toLocaleString()} sym)
+                  [{ds.source === 'upload' ? 'Tải lên' : ds.source === 'scale' ? 'Scale' : 'Mẫu'}] {ds.name} ({ds.num_sequences} seq, {ds.total_symbols.toLocaleString()} sym)
                 </option>
               ))}
             </select>

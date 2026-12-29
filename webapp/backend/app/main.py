@@ -6,14 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from .hanp_runner import (
     DEFAULT_BENCHMARK_CSV,
     ensure_miner_binary,
+    list_algorithms,
     list_sample_datasets,
     parse_benchmark_csv,
+    run_algorithm_comparison,
     run_mining,
     run_trace,
     save_uploaded_dataset,
 )
 from .schemas import (
+    AlgorithmInfo,
     BenchmarkSummaryResponse,
+    CompareRequest,
+    CompareResponse,
     DatasetInfo,
     MineRequest,
     MineResponse,
@@ -101,4 +106,19 @@ async def upload_benchmark_csv(file: UploadFile = File(...)) -> BenchmarkSummary
     try:
         return parse_benchmark_csv(text, file.filename or "benchmark.csv")
     except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/algorithms", response_model=list[AlgorithmInfo])
+def get_algorithms() -> list[AlgorithmInfo]:
+    return list_algorithms()
+
+
+@app.post("/api/compare", response_model=CompareResponse)
+def compare_algorithms(req: CompareRequest) -> CompareResponse:
+    try:
+        return run_algorithm_comparison(req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
