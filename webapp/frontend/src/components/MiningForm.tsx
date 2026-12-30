@@ -345,17 +345,36 @@ export const MiningForm: React.FC<MiningFormProps> = ({
             <strong>{lastSummary.returned}</strong>
           </div>
           <div className="metric-chip">
-            <span>Thời gian</span>
-            <strong>{lastSummary.total_ms.toFixed(3)} ms</strong>
+            <span>Wall-clock (tiến trình)</span>
+            <strong>{lastSummary.wall_ms.toFixed(3)} ms</strong>
           </div>
           <div className="metric-chip">
-            <span>RAM đỉnh</span>
-            <strong>{lastSummary.peak_ram_mb.toFixed(3)} MB</strong>
+            <span>Internal C++ (CLI)</span>
+            <strong>{lastSummary.internal_ms.toFixed(3)} ms</strong>
+          </div>
+          <div className="metric-chip">
+            <span>Peak WS RAM</span>
+            <strong>{lastSummary.peak_ws_mb.toFixed(3)} MB</strong>
+          </div>
+          {lastSummary.cli_ram_mb !== null && lastSummary.cli_ram_mb !== undefined && (
+            <div className="metric-chip">
+              <span>CLI Peak RAM</span>
+              <strong>{lastSummary.cli_ram_mb.toFixed(3)} MB</strong>
+            </div>
+          )}
+          <div className="metric-chip">
+            <span>Peak Commit RAM</span>
+            <strong>{lastSummary.peak_commit_mb.toFixed(3)} MB</strong>
           </div>
           <div className="metric-chip">
             <span>Ứng viên</span>
             <strong>{lastSummary.cands.toLocaleString()}</strong>
           </div>
+          {lastSummary.cli_command && (
+            <div style={{ width: '100%', fontSize: 11, color: 'var(--text-soft)', paddingTop: 2 }} className="mono">
+              CLI: {lastSummary.cli_command}
+            </div>
+          )}
         </div>
       )}
     </section>

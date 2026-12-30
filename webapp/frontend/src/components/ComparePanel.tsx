@@ -275,11 +275,14 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
     'tnosp_full',
     'lowram_full',
   ]);
+  const [thresholdMode, setThresholdMode] = useState<'minau' | 'topk'>('topk');
+  const [minau, setMinau] = useState<number>(2500);
   const [k, setK] = useState<number>(20);
   const [mingap, setMingap] = useState<number>(0);
   const [maxgap, setMaxgap] = useState<number>(3);
   const [util, setUtil] = useState<string>('dna');
   const [repeats, setRepeats] = useState<number>(3);
+  const [warmup, setWarmup] = useState<number>(1);
   const [minsupOverride, setMinsupOverride] = useState<string>('');
   const [useLogTime, setUseLogTime] = useState<boolean>(false);
   const [useLogRam, setUseLogRam] = useState<boolean>(true);
@@ -338,12 +341,15 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
       await streamComparison(
         {
           dataset_id: selectedDatasetId,
+          threshold_mode: thresholdMode,
+          minau: thresholdMode === 'minau' ? Math.max(0.001, Number(minau) || 1) : null,
           k: Math.max(1, Number(k) || 1),
           mingap: Math.max(0, Number(mingap) || 0),
           maxgap: Math.max(Number(mingap) || 0, Number(maxgap) || 0),
           util: util.trim() || 'dna',
           algorithms: selectedAlgos,
           repeats,
+          warmup: Math.max(0, Math.min(5, Number(warmup) || 0)),
           minsup_override: parsedMinsup && parsedMinsup > 0 ? parsedMinsup : null,
         },
         (ev) => {
@@ -353,11 +359,14 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
             pushLog(String(ev.message ?? ''), 'info');
             setCompareRes({
               dataset: ev.dataset as DatasetInfo,
+              threshold_mode: (ev.threshold_mode as 'minau' | 'topk') ?? thresholdMode,
+              minau_used: (ev.minau_used as number | null) ?? null,
               k: Number(ev.k),
               mingap: Number(ev.mingap),
               maxgap: Number(ev.maxgap),
               util: String(ev.util),
               repeats: Number(ev.repeats),
+              warmup: Number(ev.warmup ?? warmup),
               derived_tau: (ev.derived_tau as number | null) ?? null,
               minsup_used: (ev.minsup_used as number | null) ?? null,
               results: [],
@@ -396,25 +405,34 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
 
   const summaryStats = useMemo(() => {
     if (okResults.length === 0) return null;
-    const fastest = [...okResults].sort((a, b) => (a.wall_ms!.median - b.wall_ms!.median))[0];
-    const slowest = [...okResults].sort((a, b) => (b.wall_ms!.median - a.wall_ms!.median))[0];
+    const pickTime = (r: CompareAlgorithmResult) =>
+      timeSource === 'wall' ? r.wall_ms!.median : r.internal_ms!.median;
+    const positiveForFastest =
+      timeSource === 'internal'
+        ? okResults.filter((r) => r.internal_ms!.median > 0)
+        : okResults;
+    const fastPool = positiveForFastest.length > 0 ? positiveForFastest : okResults;
+    const fastest = [...fastPool].sort((a, b) => pickTime(a) - pickTime(b))[0];
+    const slowest = [...okResults].sort((a, b) => pickTime(b) - pickTime(a))[0];
     const lowestWs = [...okResults].sort((a, b) => (a.peak_ws_mb!.median - b.peak_ws_mb!.median))[0];
     const lowestCommit = [...okResults].sort((a, b) => (a.peak_commit_mb!.median - b.peak_commit_mb!.median))[0];
     const highestCommit = [...okResults].sort((a, b) => (b.peak_commit_mb!.median - a.peak_commit_mb!.median))[0];
     const baseline = okResults.find((r) => r.id === 'hanp_orig') ?? slowest;
-    const speedup = baseline.wall_ms!.median / Math.max(0.001, fastest.wall_ms!.median);
+    const fastVal = pickTime(fastest);
+    const baseVal = pickTime(baseline);
+    const speedup = fastVal > 0 ? baseVal / fastVal : 0;
     const commitRatio = highestCommit.peak_commit_mb!.median / Math.max(0.001, lowestCommit.peak_commit_mb!.median);
     return { fastest, baseline, speedup, lowestWs, lowestCommit, highestCommit, commitRatio };
-  }, [okResults]);
+  }, [okResults, timeSource]);
 
   const exportCsv = () => {
     if (!compareRes) return;
     const header = [
-      'Algorithm', 'Binary', 'Category', 'Status', 'Threshold', 'Repeats',
-      'WallMedianMs', 'WallIQRMs', 'InternalMedianMs',
+      'Algorithm', 'Binary', 'Category', 'Status', 'Threshold', 'Warmup', 'Repeats',
+      'WallMedianMs', 'WallIQRMs', 'InternalMedianMs', 'InternalIQRMs',
       'PeakWorkingSetMedianMB', 'PeakWorkingSetIQRMB',
       'PeakCommitMedianMB', 'PeakCommitIQRMB',
-      'PatternsReturned', 'Candidates', 'Note',
+      'PatternsReturned', 'Candidates', 'CLICommand', 'Note',
     ];
     const lines = [
       header.join(','),
@@ -425,16 +443,19 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
           r.category,
           r.status,
           `"${r.threshold_used}"`,
+          r.warmup_runs ?? 0,
           r.repeats,
           r.wall_ms?.median.toFixed(3) ?? '',
           r.wall_ms?.iqr.toFixed(3) ?? '',
           r.internal_ms?.median.toFixed(3) ?? '',
+          r.internal_ms?.iqr.toFixed(3) ?? '',
           r.peak_ws_mb?.median.toFixed(3) ?? '',
           r.peak_ws_mb?.iqr.toFixed(3) ?? '',
           r.peak_commit_mb?.median.toFixed(3) ?? '',
           r.peak_commit_mb?.iqr.toFixed(3) ?? '',
           r.patterns_returned,
           r.candidates,
+          `"${(r.cli_command ?? '').replace(/"/g, '""')}"`,
           `"${r.note.replace(/"/g, '""')}"`,
         ].join(',')
       ),
@@ -457,7 +478,25 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
               <Gauge size={16} color="#2563eb" />
               So sánh trực tiếp tốc độ & RAM giữa các thuật toán C++
             </h2>
-            <span className="badge badge-primary">Đo bằng Win32 GetProcessMemoryInfo (Working Set & Commit RAM)</span>
+            <div className="nav-tabs" style={{ padding: 2 }}>
+              <button
+                type="button"
+                className={`nav-tab ${thresholdMode === 'topk' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => setThresholdMode('topk')}
+              >
+                Top-K (k)
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${thresholdMode === 'minau' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => setThresholdMode('minau')}
+              >
+                Ngưỡng MinAU
+              </button>
+            </div>
+            <span className="badge badge-primary">Win32 GetProcessMemoryInfo (WS & Commit)</span>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button
@@ -485,7 +524,7 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
         </div>
 
         <form className="card-body" onSubmit={handleRun} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.7fr 0.6fr 0.6fr 0.6fr 0.9fr 0.7fr 0.8fr auto', gap: 10, alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 0.65fr 0.55fr 0.55fr 0.8fr 0.65fr 0.6fr 0.75fr auto', gap: 10, alignItems: 'end' }}>
             <div>
               <label className="field-label">Dữ liệu chuỗi</label>
               <select
@@ -500,10 +539,17 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                 ))}
               </select>
             </div>
-            <div>
-              <label className="field-label">Top-K (k)</label>
-              <input type="number" className="input" min={1} max={5000} value={k} onChange={(e) => setK(Number(e.target.value))} />
-            </div>
+            {thresholdMode === 'minau' ? (
+              <div>
+                <label className="field-label">MinAU</label>
+                <input type="number" step="any" className="input" min={0.001} value={minau} onChange={(e) => setMinau(Number(e.target.value))} />
+              </div>
+            ) : (
+              <div>
+                <label className="field-label">Top-K (k)</label>
+                <input type="number" className="input" min={1} max={5000} value={k} onChange={(e) => setK(Number(e.target.value))} />
+              </div>
+            )}
             <div>
               <label className="field-label">MinGap</label>
               <input type="number" className="input" min={0} value={mingap} onChange={(e) => setMingap(Number(e.target.value))} />
@@ -522,16 +568,22 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                 <option value={1}>1 lần</option>
                 <option value={3}>3 lần</option>
                 <option value={5}>5 lần</option>
+                <option value={10}>10 lần</option>
               </select>
             </div>
             <div>
-              <label className="field-label" title="Để trống để tự suy ra ngưỡng τ từ Top-K AU">Minsup (bản gốc)</label>
+              <label className="field-label">Warmup</label>
+              <input type="number" className="input" min={0} max={5} value={warmup} onChange={(e) => setWarmup(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="field-label" title="Để trống để tự suy ra ngưỡng τ từ Top-K AU">Minsup (gốc)</label>
               <input
                 type="number"
                 step="any"
                 className="input"
-                placeholder="Tự lấy τ"
-                value={minsupOverride}
+                placeholder={thresholdMode === 'minau' ? String(minau) : 'Tự lấy τ'}
+                disabled={thresholdMode === 'minau'}
+                value={thresholdMode === 'minau' ? '' : minsupOverride}
                 onChange={(e) => setMinsupOverride(e.target.value)}
               />
             </div>
@@ -603,11 +655,12 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>
               <div className="card card-body" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Zap size={13} color="#0d9488" /> Nhanh nhất
+                  <Zap size={13} color="#0d9488" /> Nhanh nhất ({timeSource === 'wall' ? 'Wall-clock' : 'Internal CLI'})
                 </span>
                 <strong style={{ fontSize: 16 }}>{summaryStats.fastest.name}</strong>
                 <span className="mono" style={{ fontSize: 12, color: 'var(--teal)' }}>
-                  {summaryStats.fastest.wall_ms!.median.toFixed(3)} ms · nhanh hơn {summaryStats.speedup.toFixed(2)}× so với {summaryStats.baseline.name}
+                  Wall {summaryStats.fastest.wall_ms!.median.toFixed(2)} ms · CLI {summaryStats.fastest.internal_ms!.median.toFixed(2)} ms
+                  {summaryStats.speedup > 0 ? ` · ${summaryStats.speedup.toFixed(2)}× vs ${summaryStats.baseline.name}` : ''}
                 </span>
               </div>
 
@@ -639,7 +692,7 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                   {compareRes.minsup_used !== null ? compareRes.minsup_used.toFixed(3) : `Top-${compareRes.k}`}
                 </strong>
                 <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>
-                  Dataset {compareRes.dataset.name} · gap=[{compareRes.mingap}, {compareRes.maxgap}] · {compareRes.repeats} lần lặp
+                  Dataset {compareRes.dataset.name} · gap=[{compareRes.mingap}, {compareRes.maxgap}] · {compareRes.warmup ?? 0} warmup + {compareRes.repeats} đo
                 </span>
               </div>
             </div>
@@ -671,7 +724,7 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
 
           <ComparisonBarChart
             title={`So sánh thời gian chạy (${timeSource === 'wall' ? 'Wall-clock' : 'Internal C++'}) — ${compareRes.dataset.name}`}
-            subtitle={`k=${compareRes.k}, gap=[${compareRes.mingap},${compareRes.maxgap}], lặp=${compareRes.repeats}`}
+            subtitle={`${compareRes.threshold_mode === 'minau' ? `minau=${compareRes.minau_used}` : `k=${compareRes.k}`}, gap=[${compareRes.mingap},${compareRes.maxgap}], warmup=${compareRes.warmup ?? 0}, lặp=${compareRes.repeats}`}
             unit="ms"
             items={compareRes.results}
             getStat={(r) => (timeSource === 'wall' ? r.wall_ms : r.internal_ms)}
@@ -728,10 +781,11 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                 </thead>
                 <tbody>
                   {compareRes.results.map((r) => {
-                    const baseWall = summaryStats?.baseline.wall_ms?.median;
+                    const baseStat = timeSource === 'wall' ? summaryStats?.baseline.wall_ms : summaryStats?.baseline.internal_ms;
+                    const myStat = timeSource === 'wall' ? r.wall_ms : r.internal_ms;
                     const spd =
-                      r.status === 'ok' && r.wall_ms && baseWall
-                        ? baseWall / Math.max(0.001, r.wall_ms.median)
+                      r.status === 'ok' && myStat && myStat.median > 0 && baseStat && baseStat.median > 0
+                        ? baseStat.median / myStat.median
                         : null;
                     return (
                       <tr key={r.id}>
@@ -747,16 +801,23 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                           </span>
                         </td>
                         <td className="mono">{r.threshold_used || '—'}</td>
-                        <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                        <td className="mono" style={{ textAlign: 'right', fontWeight: timeSource === 'wall' ? 700 : 500 }}>
                           {r.wall_ms
                             ? `${r.wall_ms.median.toFixed(2)}${r.repeats >= 2 ? ` (±${r.wall_ms.iqr.toFixed(2)})` : ''}`
                             : '—'}
                         </td>
-                        <td className="mono" style={{ textAlign: 'right' }}>
-                          {r.internal_ms ? r.internal_ms.median.toFixed(2) : '—'}
+                        <td className="mono" style={{ textAlign: 'right', fontWeight: timeSource === 'internal' ? 700 : 500 }}>
+                          {r.internal_ms
+                            ? `${r.internal_ms.median.toFixed(2)}${r.repeats >= 2 ? ` (±${r.internal_ms.iqr.toFixed(2)})` : ''}`
+                            : '—'}
                         </td>
                         <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
                           {r.peak_ws_mb ? r.peak_ws_mb.median.toFixed(3) : '—'}
+                          {r.cli_ram_mb ? (
+                            <div style={{ fontSize: 10, color: 'var(--text-soft)', fontWeight: 400 }}>
+                              CLI: {r.cli_ram_mb.median.toFixed(3)}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
                           {r.peak_commit_mb ? r.peak_commit_mb.median.toFixed(3) : '—'}
@@ -766,7 +827,14 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
                         </td>
                         <td className="mono" style={{ textAlign: 'right' }}>{r.status === 'ok' ? r.patterns_returned : '—'}</td>
                         <td className="mono" style={{ textAlign: 'right' }}>{r.status === 'ok' ? r.candidates.toLocaleString() : '—'}</td>
-                        <td style={{ fontSize: 12, color: 'var(--text-soft)', maxWidth: 260 }}>{r.note}</td>
+                        <td style={{ fontSize: 12, color: 'var(--text-soft)', maxWidth: 300 }}>
+                          <div>{r.note}</div>
+                          {r.cli_command && (
+                            <div className="mono" style={{ fontSize: 10, color: '#64748b', marginTop: 2, wordBreak: 'break-all' }}>
+                              CLI: {r.cli_command}
+                            </div>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}

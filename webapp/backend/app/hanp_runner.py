@@ -53,7 +53,6 @@ HANP_ROOT = Path(__file__).resolve().parents[3]
 CPP_DIR = HANP_ROOT / "C++"
 CPP_SOURCE = CPP_DIR / "HANP-Miner-TopK-AU.cpp"
 CPP_EXE = CPP_DIR / "HANP-Miner-TopK-AU.exe"
-ORIG_CPP_SOURCE = CPP_DIR / "HANP-Miner.cpp"
 ORIG_CPP_EXE = CPP_DIR / "HANP-Miner.exe"
 DATASET_DIR = HANP_ROOT / "DataSet"
 SCALE_DATASET_DIR = HANP_ROOT / "scratch" / "dna_scale_data"
@@ -93,8 +92,10 @@ def ensure_miner_binary() -> Path:
 
 
 def ensure_orig_miner_binary() -> Path:
-    """Return path to HANP-Miner.exe, compiling with g++ if missing or stale."""
-    return _ensure_binary(ORIG_CPP_SOURCE, ORIG_CPP_EXE)
+    """Use the saved reference executable for reproducible comparisons."""
+    if not ORIG_CPP_EXE.is_file():
+        raise FileNotFoundError(f"HANP-Miner reference executable not found: {ORIG_CPP_EXE}")
+    return ORIG_CPP_EXE
 
 
 def infer_suggested_util(alphabet: list[str]) -> str:
@@ -275,6 +276,52 @@ def normalize_cli_output(stdout: str, dataset_id: str, req: MineRequest, file_pa
 _ORIG_DNA_WEIGHTS: dict[str, float] = {"a": 3.0, "g": 6.0, "c": 6.0, "t": 4.0}
 
 
+def _fmt_float_arg(val: float) -> str:
+    """Format floating threshold losslessly without 6-sig-digit truncation (e.g. 9.000004 stays '9.000004')."""
+    s = f"{val:.12f}".rstrip("0").rstrip(".")
+    if not s or s == "-0":
+        return f"{val:.15g}"
+    return s
+
+
+def _parse_orig_result_fature(
+    res_file: Path, dataset_path: Path
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Parse result_fature.txt from HANP-Miner.exe / HANP-Miner-Fast.exe WITHOUT post-filtering."""
+    char_counts: dict[str, int] = {}
+    num_seq = 0
+    max_len = 0
+    with dataset_path.open("r", encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            s = raw.rstrip("\r\n")
+            if not s:
+                continue
+            num_seq += 1
+            if len(s) > max_len:
+                max_len = len(s)
+            for ch in s:
+                char_counts[ch] = char_counts.get(ch, 0) + 1
+
+    records: list[dict[str, Any]] = []
+    if res_file.exists():
+        lines = res_file.read_text(encoding="utf-8", errors="replace").splitlines()
+        if len(lines) >= 3:
+            pats = [x for x in lines[1].split("\t") if x]
+            vals = [float(x) for x in lines[2].split("\t") if x]
+            for pat, val in zip(pats, vals):
+                if len(pat) == 1:
+                    supp = char_counts.get(pat, 0)
+                    au_val = supp * _ORIG_DNA_WEIGHTS.get(pat, 0.0)
+                else:
+                    sum_w = sum(_ORIG_DNA_WEIGHTS.get(ch, 0.0) for ch in pat)
+                    supp = int(round((val * len(pat)) / sum_w)) if sum_w > 0 else 0
+                    # Recover exact IEEE double AU from integer support & integer DNA weights
+                    # (ofstream truncates unum[] to 6 significant digits)
+                    au_val = (supp * sum_w) / len(pat) if (sum_w > 0 and supp > 0) else val
+                records.append({"motif": pat, "au": au_val, "support": supp, "length": len(pat)})
+    return records, num_seq, max_len
+
+
 def _run_orig_hanp_cli(
     dataset_path: Path,
     mingap: int,
@@ -282,7 +329,7 @@ def _run_orig_hanp_cli(
     minau: float,
     timeout_sec: int = 180,
 ) -> dict[str, Any]:
-    """Run the untouched original HANP-Miner.exe (<file> <mingap> <maxgap> <int_minsup>) and parse its output."""
+    """Run untouched original HANP-Miner.exe (<file> <mingap> <maxgap> <int_minsup>) and return exact CLI output."""
     exe = ensure_orig_miner_binary()
     ms_int = max(1, int(math.floor(minau)))
     with TemporaryDirectory(prefix="hanp-orig-cli-") as td:
@@ -293,43 +340,11 @@ def _run_orig_hanp_cli(
             raise RuntimeError(out_text.strip()[:300] or f"HANP-Miner.exe failed with status {st}")
 
         m = LEGACY_SUMMARY_RE.search(out_text)
-        internal_ms = float(m.group(2)) if m else wall_ms
+        internal_ms = float(m.group(2)) if m else 0.0
         cands_cnt = int(m.group(3)) if m else 0
+        cli_cmd = subprocess.list2cmdline(cmd)
 
-        # Count single characters in dataset to reconstruct exact AU/support for len==1
-        # (original HANP-Miner.cpp logs unit weight instead of count*weight into unum[] for len==1)
-        char_counts: dict[str, int] = {}
-        num_seq = 0
-        max_len = 0
-        with dataset_path.open("r", encoding="utf-8", errors="replace") as f:
-            for raw in f:
-                s = raw.rstrip("\r\n")
-                if not s:
-                    continue
-                num_seq += 1
-                if len(s) > max_len:
-                    max_len = len(s)
-                for ch in s:
-                    char_counts[ch] = char_counts.get(ch, 0) + 1
-
-        records: list[dict[str, Any]] = []
-        res_file = tmp / "result_fature.txt"
-        if res_file.exists():
-            lines = res_file.read_text(encoding="utf-8", errors="replace").splitlines()
-            if len(lines) >= 3:
-                pats = [x for x in lines[1].split("\t") if x]
-                vals = [float(x) for x in lines[2].split("\t") if x]
-                for pat, val in zip(pats, vals):
-                    if len(pat) == 1:
-                        supp = char_counts.get(pat, 0)
-                        au_val = supp * _ORIG_DNA_WEIGHTS.get(pat, 0.0)
-                    else:
-                        au_val = val
-                        sum_w = sum(_ORIG_DNA_WEIGHTS.get(ch, 0.0) for ch in pat)
-                        supp = int(round((au_val * len(pat)) / sum_w)) if sum_w > 0 else 0
-                    if au_val + 1e-6 >= minau:
-                        records.append({"motif": pat, "au": au_val, "support": supp, "length": len(pat)})
-
+        records, num_seq, max_len = _parse_orig_result_fature(tmp / "result_fature.txt", dataset_path)
         records.sort(key=lambda r: (-r["au"], -r["support"], r["motif"]))
         patterns = [
             {
@@ -349,7 +364,7 @@ def _run_orig_hanp_cli(
                 "mingap": mingap,
                 "maxgap": maxgap,
                 "threshold_mode": "minau",
-                "minau": minau,
+                "minau": float(ms_int),
                 "k": None,
                 "mode": "hanp_orig",
                 "util": "dna",
@@ -361,11 +376,17 @@ def _run_orig_hanp_cli(
                 "mode": "hanp_orig",
                 "util": "dna",
                 "tau": float(ms_int),
-                "total_ms": round(wall_ms, 3),
+                "total_ms": round(internal_ms, 3),
+                "wall_ms": round(wall_ms, 3),
+                "internal_ms": round(internal_ms, 3),
                 "read_ms": 0.0,
                 "index_ms": 0.0,
                 "intersect_ms": 0.0,
                 "peak_ram_mb": round(ws_mb, 3),
+                "peak_ws_mb": round(ws_mb, 3),
+                "peak_commit_mb": round(commit_mb, 3),
+                "cli_ram_mb": None,
+                "cli_command": cli_cmd,
                 "cands": cands_cnt,
                 "pruned_global": 0,
                 "pruned_seq": 0,
@@ -373,8 +394,6 @@ def _run_orig_hanp_cli(
                 "seq_calls": cands_cnt * num_seq,
                 "pos_checks": 0,
                 "returned": len(patterns),
-                "internal_ms": round(internal_ms, 3),
-                "peak_commit_mb": round(commit_mb, 3),
             },
             "patterns": patterns,
         }
@@ -443,26 +462,43 @@ def run_mining(req: MineRequest) -> MineResponse:
         req.util.strip() or "dna",
     ]
     if threshold_mode == "minau":
-        cmd.extend(["--minau", str(req.minau)])
+        cmd.extend(["--minau", _fmt_float_arg(float(req.minau))])  # type: ignore[arg-type]
     cmd.append("--json")
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=str(HANP_ROOT))
-    if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout or "Unknown C++ error").strip()
-        raise RuntimeError(err)
+    st, _rc, wall_ms, ws_mb, commit_mb, out_text = _run_once_measured(cmd, HANP_ROOT, 120)
+    if st != "ok":
+        raise RuntimeError(out_text.strip() or f"C++ miner failed ({st})")
 
-    stdout = proc.stdout.strip()
+    stdout = out_text.strip()
+    cli_cmd = subprocess.list2cmdline(cmd)
     if stdout.startswith("{"):
         raw = json.loads(stdout)
         cfg = raw["config"]
         cfg["dataset_id"] = req.dataset_id
         cfg["engine"] = req.engine
+        internal_ms = float(raw["summary"].get("total_ms", 0.0))
+        cli_ram = float(raw["summary"].get("peak_ram_mb", 0.0))
+        raw["summary"]["wall_ms"] = round(wall_ms, 3)
+        raw["summary"]["internal_ms"] = round(internal_ms, 3)
+        raw["summary"]["total_ms"] = round(internal_ms, 3)
+        raw["summary"]["peak_ws_mb"] = round(ws_mb, 3)
+        raw["summary"]["peak_commit_mb"] = round(commit_mb, 3)
+        raw["summary"]["cli_ram_mb"] = round(cli_ram, 3)
+        raw["summary"]["peak_ram_mb"] = round(cli_ram, 3)
+        raw["summary"]["cli_command"] = cli_cmd
         return MineResponse(
             config=MiningConfig(**cfg),
             summary=MiningSummary(**raw["summary"]),
             patterns=[PatternResult(**p) for p in raw["patterns"]],
         )
-    return normalize_cli_output(stdout, req.dataset_id, req, dataset_path)
+    resp = normalize_cli_output(stdout, req.dataset_id, req, dataset_path)
+    resp.summary.wall_ms = round(wall_ms, 3)
+    resp.summary.internal_ms = round(resp.summary.total_ms, 3)
+    resp.summary.peak_ws_mb = round(ws_mb, 3)
+    resp.summary.peak_commit_mb = round(commit_mb, 3)
+    resp.summary.peak_ram_mb = round(ws_mb, 3)
+    resp.summary.cli_command = cli_cmd
+    return resp
 
 
 def run_trace(req: TraceRequest) -> TraceResponse:
@@ -847,24 +883,124 @@ def _run_once_measured(cmd: list[str], cwd: Path, timeout_sec: int) -> tuple[str
     return status, proc.returncode, wall_ms, ws_mb, commit_mb, (stdout if status == "ok" else (stderr or stdout))
 
 
-def _derive_tau_for_dataset(dataset_path: Path, req: CompareRequest) -> float:
+def _derive_tau_for_dataset(dataset_path: Path, mingap: int, maxgap: int, k: int, util: str, timeout_sec: int = 120) -> float:
     exe = ensure_miner_binary()
     cmd = [
         str(exe),
         str(dataset_path),
-        str(req.mingap),
-        str(req.maxgap),
-        str(req.k),
+        str(mingap),
+        str(maxgap),
+        str(k),
         "dfom_full",
         "--util",
-        req.util.strip() or "dna",
+        util.strip() or "dna",
         "--json",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=req.timeout_sec, cwd=str(HANP_ROOT))
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec, cwd=str(HANP_ROOT))
     if proc.returncode != 0:
         return 1.0
     raw = json.loads(proc.stdout)
     return float(raw["summary"]["tau"])
+
+
+def _build_algo_command(
+    spec: dict[str, Any],
+    dataset_path: Path,
+    mingap: int,
+    maxgap: int,
+    util: str,
+    threshold_mode: str,
+    minau_val: float | None,
+    k_val: int,
+    k_for_support: int,
+    tau_for_legacy: float,
+) -> tuple[list[str], str, str]:
+    """Single source of truth for CLI commands across Compare, Stability, and Verify."""
+    exe_path = CPP_DIR / spec["binary"]
+    extra_note = ""
+    if spec["binary"] == "HANP-Miner.exe":
+        thresh_val = max(1, int(math.floor(tau_for_legacy)))
+        cmd = [str(exe_path), str(dataset_path), str(mingap), str(maxgap), str(thresh_val)]
+        threshold_label = f"minau={thresh_val}"
+    elif spec["binary"] == "HANP-Miner-Fast.exe":
+        thresh_val = max(0.001, tau_for_legacy - (1e-3 if threshold_mode == "topk" else 0.0))
+        thresh_arg = f"{thresh_val:.3f}" if threshold_mode == "topk" else _fmt_float_arg(thresh_val)
+        cmd = [str(exe_path), str(dataset_path), str(mingap), str(maxgap), thresh_arg]
+        threshold_label = f"minau={thresh_arg}"
+    elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
+        cmd = [
+            str(exe_path), str(dataset_path), str(mingap), str(maxgap),
+            str(k_val if threshold_mode == "topk" else 1), spec["mode"], "--util", util.strip() or "dna",
+        ]
+        if threshold_mode == "minau" and minau_val is not None:
+            minau_str = _fmt_float_arg(minau_val)
+            cmd.extend(["--minau", minau_str])
+            threshold_label = f"minau={minau_str}"
+        else:
+            threshold_label = f"k={k_val}"
+        cmd.append("--json")
+    else:
+        cmd = [
+            str(exe_path), str(dataset_path), str(mingap), str(maxgap),
+            str(k_for_support), spec["mode"],
+        ]
+        threshold_label = f"k={k_for_support}" + (" (từ MinAU)" if threshold_mode == "minau" else "")
+        if threshold_mode == "minau" and minau_val is not None:
+            extra_note = f"Chạy Top-{k_for_support} Support (tương đương số mẫu tại minau={_fmt_float_arg(minau_val)}). "
+    return cmd, threshold_label, extra_note
+
+
+def _parse_algo_run_output(
+    spec: dict[str, Any],
+    out_text: str,
+    wall_ms: float,
+    cwd: Path | None = None,
+    dataset_path: Path | None = None,
+) -> tuple[float, int, int, str, float | None]:
+    """Parse internal_ms, patterns_cnt, cands_cnt, result_sha256, cli_ram_mb uniformly."""
+    internal_ms = 0.0
+    patterns_cnt = 0
+    cands_cnt = 0
+    res_hash = ""
+    cli_ram_mb: float | None = None
+    if spec["binary"] == "HANP-Miner-TopK-AU.exe":
+        parsed = json.loads(out_text)
+        internal_ms = float(parsed["summary"]["total_ms"])
+        patterns_cnt = int(parsed["summary"]["returned"])
+        cands_cnt = int(parsed["summary"]["cands"])
+        cli_ram_mb = round(float(parsed["summary"].get("peak_ram_mb", 0.0)), 3)
+        res_hash = _patterns_sha256(parsed["patterns"])[:16]
+    elif spec["binary"] in ("HANP-Miner.exe", "HANP-Miner-Fast.exe"):
+        m = LEGACY_SUMMARY_RE.search(out_text)
+        if m:
+            patterns_cnt, elapsed_ms, cands_cnt = map(int, m.groups())
+            internal_ms = float(elapsed_ms)
+        else:
+            internal_ms = wall_ms
+        res_file = (cwd / "result_fature.txt") if cwd else None
+        if res_file is not None and res_file.exists() and dataset_path is not None:
+            recs, _ns, _ml = _parse_orig_result_fature(res_file, dataset_path)
+            canonical = sorted([(str(r["motif"]), round(float(r["au"]), 6), int(r["support"])) for r in recs], key=lambda x: x[0])
+            res_hash = hashlib.sha256(json.dumps(canonical, separators=(",", ":")).encode("utf-8")).hexdigest()[:16]
+        else:
+            idx_sum = out_text.find("The number of frequent")
+            pat_part = out_text[:idx_sum] if idx_sum >= 0 else out_text
+            res_hash = hashlib.sha256(pat_part.encode()).hexdigest()[:16]
+    else:
+        lines = out_text.splitlines()
+        summary_line = next((ln for ln in reversed(lines) if ln.startswith("SUMMARY\t")), "")
+        if summary_line:
+            fields = dict(tok.split("=", 1) for tok in summary_line.split("\t")[1:] if "=" in tok)
+            internal_ms = float(fields.get("total_ms", wall_ms))
+            patterns_cnt = int(fields.get("returned", 0))
+            cands_cnt = int(fields.get("cands", 0))
+            if "peak_ram_mb" in fields:
+                cli_ram_mb = round(float(fields["peak_ram_mb"]), 3)
+        else:
+            internal_ms = wall_ms
+        pat_lines = [ln for ln in lines[1:-1] if "\t" in ln]
+        res_hash = hashlib.sha256("\n".join(pat_lines).encode()).hexdigest()[:16]
+    return internal_ms, patterns_cnt, cands_cnt, res_hash, cli_ram_mb
 
 
 def iter_compare_events(req: CompareRequest) -> Iterator[dict[str, Any]]:
@@ -884,31 +1020,58 @@ def iter_compare_events(req: CompareRequest) -> Iterator[dict[str, Any]]:
     if not selected_specs:
         raise ValueError("Vui lòng chọn ít nhất một thuật toán hợp lệ.")
 
-    needs_legacy = any(s["threshold_type"] == "minsup" for s in selected_specs)
+    is_minau = req.threshold_mode == "minau"
+    minau_val = float(req.minau if req.minau is not None else 2500.0) if is_minau else None
+    k_val = int(req.k)
+
+    has_legacy = any(s["threshold_type"] == "minsup" for s in selected_specs)
+    has_support = any(s["category"] == "Support" for s in selected_specs)
     derived_tau: float | None = None
-    minsup_used: float | None = None
-    if needs_legacy:
+    minsup_used: float | None = minau_val
+    k_for_support = k_val
+    tau_for_legacy = minau_val or 2500.0
+
+    if is_minau and has_support:
+        yield {"type": "log", "message": f"Đang xác định k tương đương với số mẫu tại minau={_fmt_float_arg(minau_val)}..."}  # type: ignore[arg-type]
+        try:
+            ref_raw = _run_miner_json(
+                [str(CPP_EXE), str(dataset_path), str(req.mingap), str(req.maxgap), "1", "dfom_full", "--util", req.util.strip() or "dna", "--minau", _fmt_float_arg(minau_val), "--json"],  # type: ignore[arg-type]
+                HANP_ROOT,
+                timeout_sec=req.timeout_sec,
+            )
+            k_for_support = max(1, int(ref_raw["summary"]["returned"]))
+        except Exception:
+            k_for_support = k_val
+
+    if (not is_minau) and has_legacy:
         yield {
             "type": "log",
-            "message": f"Đang xác định ngưỡng τ từ Top-{req.k} để đối chiếu công bằng với bản gốc...",
+            "message": f"Đang xác định ngưỡng τ từ Top-{k_val} để đối chiếu công bằng với bản gốc...",
         }
         if req.minsup_override is not None:
             minsup_used = float(req.minsup_override)
         else:
-            derived_tau = _derive_tau_for_dataset(dataset_path, req)
+            derived_tau = _derive_tau_for_dataset(dataset_path, req.mingap, req.maxgap, k_val, req.util, req.timeout_sec)
             minsup_used = max(1.0, derived_tau)
+        tau_for_legacy = minsup_used
 
     yield {
         "type": "init",
         "dataset": ds_info.model_dump(),
-        "k": req.k,
+        "threshold_mode": req.threshold_mode,
+        "minau_used": minau_val,
+        "k": k_val,
         "mingap": req.mingap,
         "maxgap": req.maxgap,
         "util": req.util,
         "repeats": req.repeats,
+        "warmup": req.warmup,
         "derived_tau": derived_tau,
         "minsup_used": minsup_used,
-        "message": f"Bắt đầu chạy tuần tự {len(selected_specs)} thuật toán (lặp {req.repeats} lần/thuật toán) trên {ds_info.name}.",
+        "message": (
+            f"Bắt đầu chạy tuần tự {len(selected_specs)} thuật toán "
+            f"({req.warmup} warmup + {req.repeats} đo/thuật toán) trên {ds_info.name}."
+        ),
     }
 
     results: list[CompareAlgorithmResult] = []
@@ -951,129 +1114,131 @@ def iter_compare_events(req: CompareRequest) -> Iterator[dict[str, Any]]:
             else:
                 note_prefix = ""
 
-            if spec["binary"] == "HANP-Miner.exe":
-                ms_int = max(1, int(math.floor(minsup_used or 1.0)))
-                cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(ms_int)]
-                threshold_label = f"minsup={ms_int}"
-            elif spec["binary"] == "HANP-Miner-Fast.exe":
-                ms_val = max(0.001, (minsup_used or 1.0) - 1e-3)
-                cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), f"{ms_val:.3f}"]
-                threshold_label = f"minsup={ms_val:.3f}"
-            elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                cmd = [
-                    str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap),
-                    str(req.k), spec["mode"], "--util", req.util.strip() or "dna", "--json",
-                ]
-                threshold_label = f"k={req.k}"
-            else:
-                cmd = [
-                    str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap),
-                    str(req.k), spec["mode"], "--quiet",
-                ]
-                threshold_label = f"k={req.k}"
+            cmd, threshold_label, extra_note = _build_algo_command(
+                spec=spec,
+                dataset_path=dataset_path,
+                mingap=req.mingap,
+                maxgap=req.maxgap,
+                util=req.util,
+                threshold_mode=req.threshold_mode,
+                minau_val=minau_val,
+                k_val=k_val,
+                k_for_support=k_for_support,
+                tau_for_legacy=tau_for_legacy,
+            )
+            cli_cmd = subprocess.list2cmdline(cmd)
 
             run_samples: list[CompareRunSample] = []
             algo_status: str = "ok"
             err_note = ""
+            total_iters = req.warmup + req.repeats
 
-            for r_idx in range(req.repeats):
+            for i in range(total_iters):
+                is_warm = i < req.warmup
+                run_num = (i + 1) if is_warm else (i - req.warmup + 1)
+                phase_lbl = f"Warmup {run_num}/{req.warmup}" if is_warm else f"Lần {run_num}/{req.repeats}"
                 yield {
                     "type": "running",
                     "algo_id": spec["id"],
                     "algo_name": spec["name"],
                     "algo_step": a_idx,
                     "total_algos": total_algos,
-                    "run_index": r_idx + 1,
+                    "run_index": run_num,
                     "total_runs": req.repeats,
-                    "message": f"[{a_idx}/{total_algos} · Lần {r_idx + 1}/{req.repeats}] Đang chạy tuần tự {spec['name']} ({threshold_label})...",
+                    "message": f"[{a_idx}/{total_algos} · {phase_lbl}] Đang chạy tuần tự {spec['name']} ({threshold_label})...",
                 }
+                for rf_name in ("result_fature.txt", "result_file.txt"):
+                    (tmp_cwd / rf_name).unlink(missing_ok=True)
                 st, _rc, wall_ms, ws_mb, commit_mb, out_text = _run_once_measured(cmd, tmp_cwd, req.timeout_sec)
                 if st != "ok":
                     algo_status = st
                     err_note = out_text.strip()[:240] or f"Exit status {st}"
                     break
 
-                internal_ms = wall_ms
-                patterns_cnt = 0
-                cands_cnt = 0
-                if spec["threshold_type"] == "minsup":
-                    m = LEGACY_SUMMARY_RE.search(out_text)
-                    if m:
-                        patterns_cnt, elapsed_ms, cands_cnt = map(int, m.groups())
-                        internal_ms = float(elapsed_ms)
-                elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                    parsed = json.loads(out_text)
-                    internal_ms = float(parsed["summary"]["total_ms"])
-                    patterns_cnt = int(parsed["summary"]["returned"])
-                    cands_cnt = int(parsed["summary"]["cands"])
-                else:
-                    lines = out_text.splitlines()
-                    summary_line = next((ln for ln in reversed(lines) if ln.startswith("SUMMARY\t")), "")
-                    if summary_line:
-                        fields = dict(tok.split("=", 1) for tok in summary_line.split("\t")[1:] if "=" in tok)
-                        internal_ms = float(fields.get("total_ms", wall_ms))
-                        patterns_cnt = int(fields.get("returned", 0))
-                        cands_cnt = int(fields.get("cands", 0))
-
+                internal_ms, patterns_cnt, cands_cnt, res_hash, cli_ram = _parse_algo_run_output(
+                    spec, out_text, wall_ms, cwd=tmp_cwd, dataset_path=dataset_path
+                )
                 sample = CompareRunSample(
-                    run_index=r_idx + 1,
+                    run_index=run_num,
+                    is_warmup=is_warm,
                     wall_ms=round(wall_ms, 3),
                     internal_ms=round(internal_ms, 3),
                     peak_ws_mb=round(ws_mb, 3),
                     peak_commit_mb=round(commit_mb, 3),
+                    cli_ram_mb=cli_ram,
                     patterns=patterns_cnt,
                     candidates=cands_cnt,
+                    result_sha256=res_hash,
                 )
                 run_samples.append(sample)
 
-                partial = CompareAlgorithmResult(
-                    id=spec["id"], name=spec["name"], binary=spec["binary"], category=spec["category"],
-                    status="ok", note=(note_prefix + spec["description"]).strip(),
-                    threshold_used=threshold_label, repeats=len(run_samples),
-                    wall_ms=_compute_stats([x.wall_ms for x in run_samples]),
-                    internal_ms=_compute_stats([x.internal_ms for x in run_samples]),
-                    peak_ws_mb=_compute_stats([x.peak_ws_mb for x in run_samples]),
-                    peak_commit_mb=_compute_stats([x.peak_commit_mb for x in run_samples]),
-                    patterns_returned=sample.patterns, candidates=sample.candidates, runs=list(run_samples),
-                )
-                yield {
-                    "type": "run_done",
-                    "algo_id": spec["id"],
-                    "algo_name": spec["name"],
-                    "run": sample.model_dump(),
-                    "partial_result": partial.model_dump(),
-                    "message": (
-                        f"✓ [{a_idx}/{total_algos} · Lần {r_idx + 1}/{req.repeats}] {spec['name']}: "
-                        f"Wall={sample.wall_ms:.2f} ms (Internal={sample.internal_ms:.2f} ms) · "
-                        f"WS={sample.peak_ws_mb:.2f} MB · Commit={sample.peak_commit_mb:.2f} MB"
-                    ),
-                }
+                measured_so_far = [x for x in run_samples if not x.is_warmup]
+                if measured_so_far:
+                    cli_rams_so_far = [x.cli_ram_mb for x in measured_so_far if x.cli_ram_mb is not None]
+                    partial = CompareAlgorithmResult(
+                        id=spec["id"], name=spec["name"], binary=spec["binary"], category=spec["category"],
+                        status="ok", note=(note_prefix + extra_note + spec["description"]).strip(),
+                        threshold_used=threshold_label, cli_command=cli_cmd,
+                        repeats=len(measured_so_far), warmup_runs=req.warmup,
+                        wall_ms=_compute_stats([x.wall_ms for x in measured_so_far]),
+                        internal_ms=_compute_stats([x.internal_ms for x in measured_so_far]),
+                        peak_ws_mb=_compute_stats([x.peak_ws_mb for x in measured_so_far]),
+                        peak_commit_mb=_compute_stats([x.peak_commit_mb for x in measured_so_far]),
+                        cli_ram_mb=_compute_stats(cli_rams_so_far) if cli_rams_so_far else None,
+                        patterns_returned=sample.patterns, candidates=sample.candidates, runs=list(run_samples),
+                    )
+                    yield {
+                        "type": "run_done",
+                        "algo_id": spec["id"],
+                        "algo_name": spec["name"],
+                        "run": sample.model_dump(),
+                        "partial_result": partial.model_dump(),
+                        "message": (
+                            f"✓ [{a_idx}/{total_algos} · {phase_lbl}] {spec['name']}: "
+                            f"Wall={sample.wall_ms:.2f} ms (CLI={sample.internal_ms:.2f} ms) · "
+                            f"WS={sample.peak_ws_mb:.2f} MB · Commit={sample.peak_commit_mb:.2f} MB"
+                        ),
+                    }
+                else:
+                    yield {
+                        "type": "log",
+                        "message": (
+                            f"↻ [{a_idx}/{total_algos} · {phase_lbl}] {spec['name']} (bỏ qua thống kê): "
+                            f"Wall={sample.wall_ms:.2f} ms · CLI={sample.internal_ms:.2f} ms"
+                        ),
+                    }
 
-            if algo_status != "ok" or not run_samples:
+            measured = [x for x in run_samples if not x.is_warmup]
+            if algo_status != "ok" or not measured:
                 item = CompareAlgorithmResult(
                     id=spec["id"], name=spec["name"], binary=spec["binary"], category=spec["category"],
-                    status=algo_status, note=err_note, threshold_used=threshold_label,  # type: ignore[arg-type]
+                    status=algo_status, note=err_note, threshold_used=threshold_label, cli_command=cli_cmd,  # type: ignore[arg-type]
                 )
                 results.append(item)
                 yield {"type": "algo_done", "result": item.model_dump(), "message": f"✗ {spec['name']} lỗi ({algo_status}): {err_note}"}
                 continue
 
+            cli_rams = [x.cli_ram_mb for x in measured if x.cli_ram_mb is not None]
             item = CompareAlgorithmResult(
                 id=spec["id"], name=spec["name"], binary=spec["binary"], category=spec["category"],
-                status="ok", note=(note_prefix + spec["description"]).strip(),
-                threshold_used=threshold_label, repeats=len(run_samples),
-                wall_ms=_compute_stats([x.wall_ms for x in run_samples]),
-                internal_ms=_compute_stats([x.internal_ms for x in run_samples]),
-                peak_ws_mb=_compute_stats([x.peak_ws_mb for x in run_samples]),
-                peak_commit_mb=_compute_stats([x.peak_commit_mb for x in run_samples]),
-                patterns_returned=run_samples[-1].patterns, candidates=run_samples[-1].candidates, runs=run_samples,
+                status="ok", note=(note_prefix + extra_note + spec["description"]).strip(),
+                threshold_used=threshold_label, cli_command=cli_cmd,
+                repeats=len(measured), warmup_runs=req.warmup,
+                wall_ms=_compute_stats([x.wall_ms for x in measured]),
+                internal_ms=_compute_stats([x.internal_ms for x in measured]),
+                peak_ws_mb=_compute_stats([x.peak_ws_mb for x in measured]),
+                peak_commit_mb=_compute_stats([x.peak_commit_mb for x in measured]),
+                cli_ram_mb=_compute_stats(cli_rams) if cli_rams else None,
+                patterns_returned=measured[-1].patterns, candidates=measured[-1].candidates, runs=run_samples,
             )
             results.append(item)
-            yield {"type": "algo_done", "result": item.model_dump(), "message": f"Hoàn tất {spec['name']} ({len(run_samples)} lần)."}
+            yield {"type": "algo_done", "result": item.model_dump(), "message": f"Hoàn tất {spec['name']} ({len(measured)} lần đo)."}
 
     final = CompareResponse(
-        dataset=ds_info, k=req.k, mingap=req.mingap, maxgap=req.maxgap,
-        util=req.util, repeats=req.repeats, derived_tau=derived_tau, minsup_used=minsup_used, results=results,
+        dataset=ds_info, threshold_mode=req.threshold_mode, minau_used=minau_val,
+        k=k_val, mingap=req.mingap, maxgap=req.maxgap,
+        util=req.util, repeats=req.repeats, warmup=req.warmup,
+        derived_tau=derived_tau, minsup_used=minsup_used, results=results,
     )
     yield {"type": "done", "result": final.model_dump(), "message": "Hoàn thành toàn bộ so sánh thuật toán."}
 
@@ -1190,14 +1355,17 @@ def _run_miner_json(cmd: list[str], cwd: Path, timeout_sec: int = 120) -> dict[s
     return json.loads(proc.stdout)
 
 
-def _parse_tnosp_patterns(stdout: str) -> tuple[list[dict[str, Any]], float]:
+def _parse_tnosp_patterns(stdout: str) -> tuple[list[dict[str, Any]], float, float | None]:
     lines = stdout.splitlines()
     patterns: list[dict[str, Any]] = []
     total_ms = 0.0
+    cli_ram_mb: float | None = None
     for ln in lines:
         if ln.startswith("SUMMARY\t"):
             fields = dict(tok.split("=", 1) for tok in ln.split("\t")[1:] if "=" in tok)
             total_ms = float(fields.get("total_ms", 0.0))
+            if "peak_ram_mb" in fields:
+                cli_ram_mb = round(float(fields["peak_ram_mb"]), 3)
         elif ln and ln[0].isdigit() and "\t" in ln:
             parts = ln.split("\t")
             if len(parts) >= 3:
@@ -1211,25 +1379,32 @@ def _parse_tnosp_patterns(stdout: str) -> tuple[list[dict[str, Any]], float]:
                     "support": supp,
                     "length": len(motif),
                 })
-    return patterns, total_ms
+    return patterns, total_ms, cli_ram_mb
 
 
-def _run_hanp_fast_json_like(exe_path: Path, dataset_path: Path, mingap: int, maxgap: int, minau: float) -> tuple[list[dict[str, Any]], float]:
+def _run_miner_json_measured(
+    cmd: list[str], cwd: Path, timeout_sec: int = 120
+) -> tuple[dict[str, Any], float, float, float, float, float | None, str]:
+    st, _rc, wall_ms, ws_mb, commit_mb, out_text = _run_once_measured(cmd, cwd, timeout_sec)
+    if st != "ok":
+        raise RuntimeError(out_text.strip() or f"C++ miner failed ({st})")
+    parsed = json.loads(out_text)
+    internal_ms = float(parsed["summary"].get("total_ms", 0.0))
+    cli_ram = round(float(parsed["summary"].get("peak_ram_mb", 0.0)), 3)
+    return parsed, round(wall_ms, 3), round(internal_ms, 3), round(ws_mb, 3), round(commit_mb, 3), cli_ram, subprocess.list2cmdline(cmd)
+
+
+def _run_hanp_fast_measured(
+    exe_path: Path, dataset_path: Path, mingap: int, maxgap: int, thresh_arg: str
+) -> tuple[list[dict[str, Any]], float, float, float, float, str]:
     with TemporaryDirectory(prefix="hanp-fast-v-") as td:
         tmp = Path(td)
-        t0 = perf_counter()
-        proc = subprocess.run(
-            [str(exe_path), str(dataset_path), str(mingap), str(maxgap), f"{minau:.6f}"],
-            cwd=str(tmp),
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        wall_ms = (perf_counter() - t0) * 1000.0
-        if proc.returncode != 0:
-            raise RuntimeError((proc.stderr or proc.stdout or "HANP-Miner-Fast.exe failed").strip())
-        m = LEGACY_SUMMARY_RE.search(proc.stdout)
-        internal_ms = float(m.group(2)) if m else wall_ms
+        cmd = [str(exe_path), str(dataset_path), str(mingap), str(maxgap), thresh_arg]
+        st, _rc, wall_ms, ws_mb, commit_mb, out_text = _run_once_measured(cmd, tmp, 120)
+        if st != "ok":
+            raise RuntimeError(out_text.strip() or f"HANP-Miner-Fast.exe failed ({st})")
+        m = LEGACY_SUMMARY_RE.search(out_text)
+        internal_ms = float(m.group(2)) if m else 0.0
         res_file = tmp / "result_fature.txt"
         patterns: list[dict[str, Any]] = []
         if res_file.exists():
@@ -1240,7 +1415,7 @@ def _run_hanp_fast_json_like(exe_path: Path, dataset_path: Path, mingap: int, ma
                 # Note: HANP-Miner-Fast.cpp logs raw weight for len==1 in unum[], so verify len>=2 or match motif/au
                 for idx, (pat, val) in enumerate(zip(pats, vals), start=1):
                     patterns.append({"rank": idx, "motif": pat, "au": val, "support": -1, "length": len(pat)})
-        return patterns, internal_ms
+        return patterns, round(wall_ms, 3), round(internal_ms, 3), round(ws_mb, 3), round(commit_mb, 3), subprocess.list2cmdline(cmd)
 
 
 def _resolve_verify_algos(req: VerifyRequest) -> list[str]:
@@ -1282,32 +1457,40 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
 
     if req.threshold_mode == "minau":
         minau_val = float(req.minau if req.minau is not None else 2500.0)
-        use_orig_gt = fits_orig and dna_only and (req.util.strip().lower() in ("dna", ""))
+        minau_str = _fmt_float_arg(minau_val)
+        is_int_minau = abs(minau_val - round(minau_val)) < 1e-6
+        use_orig_gt = fits_orig and dna_only and (req.util.strip().lower() in ("dna", "")) and is_int_minau
         yield {
             "type": "running",
             "algo_id": "hanp_orig_gt",
             "algo_name": "HANP-Miner.exe (Chuẩn gốc)" if use_orig_gt else "netgap --minau (Chuẩn gốc)",
-            "message": f"Đang chạy chuẩn gốc {'HANP-Miner.exe' if use_orig_gt else 'netgap --minau'} (minau={minau_val:g}) trên {ds_info.name}...",
+            "message": f"Đang chạy chuẩn gốc {'HANP-Miner.exe' if use_orig_gt else 'netgap --minau'} (minau={minau_str}) trên {ds_info.name}...",
         }
         if use_orig_gt:
             gt_raw = _run_orig_hanp_cli(dataset_path, req.mingap, req.maxgap, minau_val, timeout_sec=240)
             gt_engine_label = "HANP-Miner.exe (Thuật toán gốc mặc định)"
+            gt_wall_ms = float(gt_raw["summary"]["wall_ms"])
+            gt_internal_ms = float(gt_raw["summary"]["internal_ms"])
+            gt_ws_mb = float(gt_raw["summary"]["peak_ws_mb"])
+            gt_commit_mb = float(gt_raw["summary"]["peak_commit_mb"])
+            gt_cli_ram_mb = None
+            gt_cli_cmd = str(gt_raw["summary"].get("cli_command", ""))
         else:
             gt_cmd = [
                 str(au_exe), str(dataset_path), str(req.mingap), str(req.maxgap),
-                "1", "netgap", "--util", req.util.strip() or "dna", "--minau", str(minau_val), "--json",
+                "1", "netgap", "--util", req.util.strip() or "dna", "--minau", minau_str, "--json",
             ]
-            gt_raw = _run_miner_json(gt_cmd, HANP_ROOT)
-            gt_engine_label = (
-                "netgap --minau (Fallback do dữ liệu/bảng trọng số khác DNA gốc)"
-                if fits_orig
-                else "netgap --minau (Fallback do vượt giới hạn tĩnh K=6000/N=200000)"
-            )
+            gt_raw, gt_wall_ms, gt_internal_ms, gt_ws_mb, gt_commit_mb, gt_cli_ram_mb, gt_cli_cmd = _run_miner_json_measured(gt_cmd, HANP_ROOT)
+            if not is_int_minau and fits_orig and dna_only:
+                gt_engine_label = f"netgap --minau (Fallback do ngưỡng thập phân {minau_str}; HANP-Miner.exe dùng atoi())"
+            elif fits_orig:
+                gt_engine_label = "netgap --minau (Fallback do dữ liệu/bảng trọng số khác DNA gốc)"
+            else:
+                gt_engine_label = "netgap --minau (Fallback do vượt giới hạn tĩnh K=6000/N=200000)"
 
         gt_patterns = gt_raw["patterns"]
         gt_sha = _patterns_sha256(gt_patterns)
-        gt_ms = float(gt_raw["summary"]["total_ms"])
-        gt_ram = float(gt_raw["summary"].get("peak_ram_mb", 0.0))
+        gt_ms = gt_internal_ms
         k_equiv = max(1, len(gt_patterns)) if gt_patterns else int(req.k or 20)
 
         yield {
@@ -1323,7 +1506,17 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
             "ground_truth_count": len(gt_patterns),
             "ground_truth_sha256": gt_sha,
             "ground_truth_ms": gt_ms,
-            "message": f"✓ Chuẩn gốc hoàn tất: {len(gt_patterns)} mẫu · {gt_ms:.2f} ms · Peak RAM {gt_ram:.2f} MB",
+            "ground_truth_wall_ms": gt_wall_ms,
+            "ground_truth_internal_ms": gt_internal_ms,
+            "ground_truth_peak_ws_mb": gt_ws_mb,
+            "ground_truth_peak_commit_mb": gt_commit_mb,
+            "ground_truth_cli_ram_mb": gt_cli_ram_mb,
+            "ground_truth_cli_command": gt_cli_cmd,
+            "message": (
+                f"✓ Chuẩn gốc hoàn tất: {len(gt_patterns)} mẫu · "
+                f"Wall={gt_wall_ms:.2f} ms (CLI={gt_internal_ms:.2f} ms) · "
+                f"WS={gt_ws_mb:.2f} MB · Commit={gt_commit_mb:.2f} MB"
+            ),
         }
 
         reports: list[VerifyModeReport] = []
@@ -1346,7 +1539,6 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
             }
 
             try:
-                ram_mb = 0.0
                 if aid == "hanp_orig":
                     if not fits_orig or not dna_only:
                         rep = VerifyModeReport(mode=aid, label=spec["name"], status="skipped", note="HANP-Miner.exe gốc chỉ hỗ trợ DNA {a,c,g,t} và K<=6000, N<200000.")
@@ -1355,15 +1547,24 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                         continue
                     t_raw = _run_orig_hanp_cli(dataset_path, req.mingap, req.maxgap, minau_val, timeout_sec=240)
                     t_patterns = t_raw["patterns"]
-                    ram_mb = float(t_raw["summary"].get("peak_ram_mb", 0.0))
+                    w_ms = float(t_raw["summary"]["wall_ms"])
+                    i_ms = float(t_raw["summary"]["internal_ms"])
+                    ws_mb = float(t_raw["summary"]["peak_ws_mb"])
+                    cm_mb = float(t_raw["summary"]["peak_commit_mb"])
+                    cli_cmd = str(t_raw["summary"].get("cli_command", ""))
+                    ms_int = max(1, int(math.floor(minau_val)))
                     exact, order_ok, matched, missing, extra, mismatch, max_diff, diffs = _diff_pattern_lists(gt_patterns, t_patterns, check_order=False)
+                    orig_note = "Chuẩn gốc HANP-Miner.exe." if exact else (
+                        f"HANP-Miner.exe nhận ngưỡng nguyên atoi()={ms_int} (lệch với minau={minau_str})."
+                        if not is_int_minau else "Sai lệch với chuẩn gốc."
+                    )
                     rep = VerifyModeReport(
-                        mode=aid, label=f"{spec['name']} (minau={minau_val:g})", status="pass" if exact else "fail",
+                        mode=aid, label=f"{spec['name']} (minau={ms_int})", status="pass" if exact else "fail",
                         exact_match=exact, order_match=order_ok, gt_count=len(gt_patterns), target_count=len(t_patterns),
                         matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                         max_au_diff=max_diff, gt_sha256=gt_sha, target_sha256=_patterns_sha256(t_patterns),
-                        total_ms=float(t_raw["summary"]["total_ms"]),
-                        note="Chuẩn gốc HANP-Miner.exe." if exact else "Sai lệch với chuẩn gốc.", diffs=diffs,
+                        total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=None, cli_command=cli_cmd,
+                        note=orig_note, diffs=diffs,
                     )
                 elif aid == "hanp_fast":
                     if not fits_orig or not dna_only:
@@ -1371,7 +1572,7 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                         reports.append(rep)
                         yield {"type": "report", "report": rep.model_dump(), "message": f"[{idx_a}/{total_targets}] Bỏ qua {spec['name']}: giới hạn DNA/tĩnh"}
                         continue
-                    t_patterns, t_ms = _run_hanp_fast_json_like(exe_path, dataset_path, req.mingap, req.maxgap, minau_val)
+                    t_patterns, w_ms, i_ms, ws_mb, cm_mb, cli_cmd = _run_hanp_fast_measured(exe_path, dataset_path, req.mingap, req.maxgap, minau_str)
                     gt_map = {str(p["motif"]): p for p in gt_patterns}
                     tgt_map = {str(p["motif"]): p for p in t_patterns}
                     matched = 0
@@ -1405,57 +1606,64 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                             extra += 1
                             diffs.append(VerifyDiffItem(motif=m_pat, status="extra_in_target", target_rank=int(t["rank"]), target_au=float(t["au"])))
                     exact = (missing == 0 and extra == 0 and mismatch == 0)
+                    fast_note = "Khớp tập mẫu và AU với HANP-Miner.exe gốc." if exact else "Sai lệch với bản gốc."
+                    if i_ms == 0.0:
+                        fast_note += " (CLI dùng GetTickCount() sau khi đọc file nên in 0ms; xem Wall-clock để đo toàn tiến trình)."
                     rep = VerifyModeReport(
-                        mode=aid, label=f"{spec['name']} (minau={minau_val:g})", status="pass" if exact else "fail",
+                        mode=aid, label=f"{spec['name']} (minau={minau_str})", status="pass" if exact else "fail",
                         exact_match=exact, order_match=exact, gt_count=len(gt_patterns), target_count=len(t_patterns),
                         matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                         max_au_diff=round(max_diff, 6), gt_sha256=gt_sha, target_sha256=gt_sha if exact else "diff",
-                        total_ms=round(t_ms, 3), note="Khớp tập mẫu và AU với HANP-Miner.exe gốc." if exact else "Sai lệch với bản gốc.", diffs=diffs[:500],
+                        total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=None, cli_command=cli_cmd,
+                        note=fast_note, diffs=diffs[:500],
                     )
                 elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                    t_raw = _run_miner_json(
-                        [str(au_exe), str(dataset_path), str(req.mingap), str(req.maxgap), "1", spec["mode"], "--util", req.util.strip() or "dna", "--minau", str(minau_val), "--json"],
+                    t_raw, w_ms, i_ms, ws_mb, cm_mb, c_ram, cli_cmd = _run_miner_json_measured(
+                        [str(au_exe), str(dataset_path), str(req.mingap), str(req.maxgap), "1", spec["mode"], "--util", req.util.strip() or "dna", "--minau", minau_str, "--json"],
                         HANP_ROOT,
                     )
                     t_patterns = t_raw["patterns"]
-                    ram_mb = float(t_raw["summary"].get("peak_ram_mb", 0.0))
                     exact, order_ok, matched, missing, extra, mismatch, max_diff, diffs = _diff_pattern_lists(gt_patterns, t_patterns, check_order=False)
                     rep = VerifyModeReport(
-                        mode=aid, label=f"{spec['name']} (minau={minau_val:g})", status="pass" if exact else "fail",
+                        mode=aid, label=f"{spec['name']} (minau={minau_str})", status="pass" if exact else "fail",
                         exact_match=exact, order_match=order_ok, gt_count=len(gt_patterns), target_count=len(t_patterns),
                         matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                         max_au_diff=max_diff, gt_sha256=gt_sha, target_sha256=_patterns_sha256(t_patterns),
-                        total_ms=float(t_raw["summary"]["total_ms"]),
+                        total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=c_ram, cli_command=cli_cmd,
                         note="Khớp 100% tập mẫu, AU và support với bài toán gốc." if exact else "Phát hiện sai lệch so với bài toán gốc.",
                         diffs=diffs,
                     )
                 else:
                     u_gt = get_unit_support_gt(k_equiv)
+                    tnosp_cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(k_equiv), spec["mode"]]
                     with TemporaryDirectory(prefix="hanp-v-tnosp-") as td_t:
-                        st, _rc, wall_ms, ws_mb, _cm, out_text = _run_once_measured(
-                            [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(k_equiv), spec["mode"]],
-                            Path(td_t), 120,
-                        )
+                        st, _rc, wall_ms, ws_mb, cm_mb, out_text = _run_once_measured(tnosp_cmd, Path(td_t), 120)
                         if st != "ok":
                             raise RuntimeError(out_text.strip())
-                    ram_mb = ws_mb
-                    t_patterns, t_ms = _parse_tnosp_patterns(out_text)
+                    t_patterns, i_ms, c_ram = _parse_tnosp_patterns(out_text)
+                    w_ms = round(wall_ms, 3)
+                    ws_mb = round(ws_mb, 3)
+                    cm_mb = round(cm_mb, 3)
+                    cli_cmd = subprocess.list2cmdline(tnosp_cmd)
                     exact, order_ok, matched, missing, extra, mismatch, max_diff, diffs = _diff_pattern_lists(u_gt, t_patterns, check_order=True)
                     rep = VerifyModeReport(
                         mode=aid, label=f"{spec['name']} (Top-{k_equiv} Support)", status="pass" if exact else "fail",
                         exact_match=exact, order_match=order_ok, gt_count=len(u_gt), target_count=len(t_patterns),
                         matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                         max_au_diff=max_diff, gt_sha256=_ordered_sha256(u_gt), target_sha256=_ordered_sha256(t_patterns),
-                        total_ms=t_ms or round(wall_ms, 3),
+                        total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=c_ram, cli_command=cli_cmd,
                         note=f"Khớp 100% Top-{k_equiv} Support với NETGAP chuẩn (trọng số đơn vị w=1)." if exact else "Sai lệch với NETGAP trọng số đơn vị.",
                         diffs=diffs,
                     )
                 reports.append(rep)
-                ram_txt = f" · RAM {ram_mb:.2f} MB" if ram_mb > 0 else ""
                 yield {
                     "type": "report",
                     "report": rep.model_dump(),
-                    "message": f"✓ [{idx_a}/{total_targets}] {spec['name']}: {rep.status.upper()} ({rep.matched_count}/{rep.gt_count} khớp) · {rep.total_ms:.2f} ms{ram_txt}",
+                    "message": (
+                        f"✓ [{idx_a}/{total_targets}] {spec['name']}: {rep.status.upper()} "
+                        f"({rep.matched_count}/{rep.gt_count} khớp) · Wall={rep.wall_ms:.2f} ms (CLI={rep.internal_ms:.2f} ms) · "
+                        f"WS={rep.peak_ws_mb:.2f} MB · Commit={rep.peak_commit_mb:.2f} MB"
+                    ),
                 }
             except Exception as exc:
                 rep = VerifyModeReport(mode=aid, label=spec["name"], status="error", note=str(exc))
@@ -1467,7 +1675,12 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
             dataset=ds_info, threshold_mode="minau", minau_used=minau_val, k_used=None,
             mingap=req.mingap, maxgap=req.maxgap, util=req.util,
             ground_truth_engine=gt_engine_label, ground_truth_count=len(gt_patterns),
-            ground_truth_sha256=gt_sha, ground_truth_ms=gt_ms, all_passed=all_passed, reports=reports,
+            ground_truth_sha256=gt_sha, ground_truth_ms=gt_ms,
+            ground_truth_wall_ms=gt_wall_ms, ground_truth_internal_ms=gt_internal_ms,
+            ground_truth_peak_ws_mb=gt_ws_mb, ground_truth_peak_commit_mb=gt_commit_mb,
+            ground_truth_cli_ram_mb=gt_cli_ram_mb,
+            ground_truth_cli_command=gt_cli_cmd,
+            all_passed=all_passed, reports=reports,
         )
         yield {"type": "done", "result": final_res.model_dump(), "message": f"Hoàn tất kiểm chứng: {'PASS' if all_passed else 'FAIL'}."}
         return
@@ -1484,11 +1697,10 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
         str(au_exe), str(dataset_path), str(req.mingap), str(req.maxgap),
         str(k_val), "netgap", "--util", req.util.strip() or "dna", "--json",
     ]
-    gt_raw = _run_miner_json(gt_cmd, HANP_ROOT)
+    gt_raw, gt_wall_ms, gt_internal_ms, gt_ws_mb, gt_commit_mb, gt_cli_ram_mb, gt_cli_cmd = _run_miner_json_measured(gt_cmd, HANP_ROOT)
     gt_patterns = gt_raw["patterns"]
     gt_sha = _ordered_sha256(gt_patterns)
-    gt_ms = float(gt_raw["summary"]["total_ms"])
-    gt_ram = float(gt_raw["summary"].get("peak_ram_mb", 0.0))
+    gt_ms = gt_internal_ms
     tau = float(gt_raw["summary"]["tau"])
 
     yield {
@@ -1504,7 +1716,17 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
         "ground_truth_count": len(gt_patterns),
         "ground_truth_sha256": gt_sha,
         "ground_truth_ms": gt_ms,
-        "message": f"✓ Chuẩn Top-{k_val} NETGAP xong: τ={tau:.3f} · {gt_ms:.2f} ms · Peak RAM {gt_ram:.2f} MB",
+        "ground_truth_wall_ms": gt_wall_ms,
+        "ground_truth_internal_ms": gt_internal_ms,
+        "ground_truth_peak_ws_mb": gt_ws_mb,
+        "ground_truth_peak_commit_mb": gt_commit_mb,
+        "ground_truth_cli_ram_mb": gt_cli_ram_mb,
+        "ground_truth_cli_command": gt_cli_cmd,
+        "message": (
+            f"✓ Chuẩn Top-{k_val} NETGAP xong: τ={tau:.3f} · "
+            f"Wall={gt_wall_ms:.2f} ms (CLI={gt_internal_ms:.2f} ms) · "
+            f"WS={gt_ws_mb:.2f} MB · Commit={gt_commit_mb:.2f} MB"
+        ),
     }
 
     reports = []
@@ -1544,9 +1766,11 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                 diffs.append(VerifyDiffItem(motif=m, status="missing_in_target", gt_rank=int(og["rank"]), gt_au=float(og["au"]), gt_support=int(og["support"])))
 
         ok_orig = (missing_cnt == 0 and extra_cnt == 0 and mismatch_cnt == 0)
+        w_ms = float(orig_raw["summary"]["wall_ms"])
+        i_ms = float(orig_raw["summary"]["internal_ms"])
         return VerifyModeReport(
             mode="hanp_orig_tau",
-            label=f"{label_prefix} (minau={orig_thresh:.3f})",
+            label=f"{label_prefix} (minau={int(orig_thresh)})",
             status="pass" if ok_orig else "fail",
             exact_match=ok_orig,
             order_match=ok_orig,
@@ -1559,7 +1783,12 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
             max_au_diff=round(max_diff, 6),
             gt_sha256=_patterns_sha256(orig_raw["patterns"]),
             target_sha256=_patterns_sha256(gt_patterns),
-            total_ms=float(orig_raw["summary"]["total_ms"]),
+            total_ms=i_ms,
+            wall_ms=w_ms,
+            internal_ms=i_ms,
+            peak_ws_mb=float(orig_raw["summary"]["peak_ws_mb"]),
+            peak_commit_mb=float(orig_raw["summary"]["peak_commit_mb"]),
+            cli_command=str(orig_raw["summary"].get("cli_command", "")),
             note=f"Tất cả {matched_cnt} mẫu Top-{k_val} khớp với HANP-Miner gốc tại ngưỡng τ={tau:.3f}." if ok_orig else "Có sai khác với HANP-Miner gốc tại ngưỡng τ.",
             diffs=diffs[:500],
         )
@@ -1582,7 +1811,6 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
             "message": f"[{idx_a}/{total_targets}] Đang chạy tuần tự {spec['name']}...",
         }
         try:
-            ram_mb = 0.0
             if aid == "hanp_orig":
                 has_orig_selected = True
                 if not fits_orig:
@@ -1594,7 +1822,7 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                     rep = VerifyModeReport(mode=aid, label=spec["name"], status="skipped", note="HANP-Miner-Fast.exe chỉ hỗ trợ DNA {a,c,g,t} và K<=6000, N<200000.")
                 else:
                     orig_thresh = max(0.001, tau - 1e-3)
-                    t_patterns, t_ms = _run_hanp_fast_json_like(exe_path, dataset_path, req.mingap, req.maxgap, orig_thresh)
+                    t_patterns, w_ms, i_ms, ws_mb, cm_mb, cli_cmd = _run_hanp_fast_measured(exe_path, dataset_path, req.mingap, req.maxgap, f"{orig_thresh:.3f}")
                     tgt_map = {str(p["motif"]): p for p in t_patterns}
                     matched = 0
                     extra = 0
@@ -1620,20 +1848,23 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                             diffs.append(VerifyDiffItem(motif=m_pat, status=st, gt_rank=int(t["rank"]), target_rank=int(p["rank"]), gt_au=float(t["au"]) if len(m_pat) >= 2 else float(p["au"]), target_au=float(p["au"]), au_diff=round(d, 6), gt_support=int(p["support"]), target_support=int(p["support"])))  # type: ignore[arg-type]
                     missing = sum(1 for m_pat, t in tgt_map.items() if len(m_pat) >= 2 and float(t["au"]) > tau + 0.05 and m_pat not in {str(x["motif"]) for x in gt_patterns})
                     exact = (missing == 0 and extra == 0 and mismatch == 0)
+                    fast_note = f"Khớp tập Top-{k_val} tại ngưỡng τ={tau:.3f}." if exact else "Sai lệch với Top-K."
+                    if i_ms == 0.0:
+                        fast_note += " (CLI dùng GetTickCount() sau khi đọc file nên in 0ms; xem Wall-clock để đo toàn tiến trình)."
                     rep = VerifyModeReport(
                         mode=aid, label=f"{spec['name']} (minau={orig_thresh:.3f})", status="pass" if exact else "fail",
                         exact_match=exact, order_match=exact, gt_count=len(t_patterns), target_count=len(gt_patterns),
                         matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                         max_au_diff=round(max_diff, 6), gt_sha256=_patterns_sha256(gt_patterns), target_sha256=_patterns_sha256(gt_patterns),
-                        total_ms=round(t_ms, 3), note=f"Khớp tập Top-{k_val} tại ngưỡng τ={tau:.3f}." if exact else "Sai lệch với Top-K.", diffs=diffs[:500],
+                        total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_command=cli_cmd,
+                        note=fast_note, diffs=diffs[:500],
                     )
             elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                t_raw = _run_miner_json(
+                t_raw, w_ms, i_ms, ws_mb, cm_mb, c_ram, cli_cmd = _run_miner_json_measured(
                     [str(au_exe), str(dataset_path), str(req.mingap), str(req.maxgap), str(k_val), spec["mode"], "--util", req.util.strip() or "dna", "--json"],
                     HANP_ROOT,
                 )
                 t_patterns = t_raw["patterns"]
-                ram_mb = float(t_raw["summary"].get("peak_ram_mb", 0.0))
                 t_sha = _ordered_sha256(t_patterns)
                 exact, order_ok, matched, missing, extra, mismatch, max_diff, diffs = _diff_pattern_lists(gt_patterns, t_patterns, check_order=True)
                 rep = VerifyModeReport(
@@ -1641,37 +1872,41 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
                     exact_match=exact, order_match=order_ok, gt_count=len(gt_patterns), target_count=len(t_patterns),
                     matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                     max_au_diff=max_diff, gt_sha256=gt_sha, target_sha256=t_sha,
-                    total_ms=float(t_raw["summary"]["total_ms"]),
+                    total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=c_ram, cli_command=cli_cmd,
                     note="Khớp 100% thứ hạng, AU và support với Top-K NETGAP." if exact else "Sai lệch với Top-K NETGAP.",
                     diffs=diffs,
                 )
             else:
                 u_gt = get_unit_support_gt(k_val)
+                tnosp_cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(k_val), spec["mode"]]
                 with TemporaryDirectory(prefix="hanp-v-tnosp-") as td_t:
-                    st, _rc, wall_ms, ws_mb, _cm, out_text = _run_once_measured(
-                        [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(k_val), spec["mode"]],
-                        Path(td_t), 120,
-                    )
+                    st, _rc, wall_ms, ws_mb, cm_mb, out_text = _run_once_measured(tnosp_cmd, Path(td_t), 120)
                     if st != "ok":
                         raise RuntimeError(out_text.strip())
-                ram_mb = ws_mb
-                t_patterns, t_ms = _parse_tnosp_patterns(out_text)
+                t_patterns, i_ms, c_ram = _parse_tnosp_patterns(out_text)
+                w_ms = round(wall_ms, 3)
+                ws_mb = round(ws_mb, 3)
+                cm_mb = round(cm_mb, 3)
+                cli_cmd = subprocess.list2cmdline(tnosp_cmd)
                 exact, order_ok, matched, missing, extra, mismatch, max_diff, diffs = _diff_pattern_lists(u_gt, t_patterns, check_order=True)
                 rep = VerifyModeReport(
                     mode=aid, label=f"{spec['name']} (Top-{k_val} Support)", status="pass" if exact else "fail",
                     exact_match=exact, order_match=order_ok, gt_count=len(u_gt), target_count=len(t_patterns),
                     matched_count=matched, missing_count=missing, extra_count=extra, value_mismatch_count=mismatch,
                     max_au_diff=max_diff, gt_sha256=_ordered_sha256(u_gt), target_sha256=_ordered_sha256(t_patterns),
-                    total_ms=t_ms or round(wall_ms, 3),
+                    total_ms=i_ms, wall_ms=w_ms, internal_ms=i_ms, peak_ws_mb=ws_mb, peak_commit_mb=cm_mb, cli_ram_mb=c_ram, cli_command=cli_cmd,
                     note=f"Khớp 100% Top-{k_val} Support với NETGAP chuẩn (trọng số đơn vị w=1)." if exact else "Sai lệch với NETGAP trọng số đơn vị.",
                     diffs=diffs,
                 )
             reports.append(rep)
-            ram_txt = f" · RAM {ram_mb:.2f} MB" if ram_mb > 0 else ""
             yield {
                 "type": "report",
                 "report": rep.model_dump(),
-                "message": f"✓ [{idx_a}/{total_targets}] {spec['name']}: {rep.status.upper()} ({rep.matched_count}/{rep.gt_count} khớp) · {rep.total_ms:.2f} ms{ram_txt}",
+                "message": (
+                    f"✓ [{idx_a}/{total_targets}] {spec['name']}: {rep.status.upper()} "
+                    f"({rep.matched_count}/{rep.gt_count} khớp) · Wall={rep.wall_ms:.2f} ms (CLI={rep.internal_ms:.2f} ms) · "
+                    f"WS={rep.peak_ws_mb:.2f} MB · Commit={rep.peak_commit_mb:.2f} MB"
+                ),
             }
         except Exception as exc:
             rep = VerifyModeReport(mode=aid, label=spec["name"], status="error", note=str(exc))
@@ -1683,7 +1918,15 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
         try:
             rep = run_orig_crosscheck("Đối chiếu HANP-Miner.exe gốc")
             reports.append(rep)
-            yield {"type": "report", "report": rep.model_dump(), "message": f"✓ Đối chiếu HANP-Miner.exe gốc: {rep.status.upper()} · {rep.total_ms:.2f} ms"}
+            yield {
+                "type": "report",
+                "report": rep.model_dump(),
+                "message": (
+                    f"✓ Đối chiếu HANP-Miner.exe gốc: {rep.status.upper()} · "
+                    f"Wall={rep.wall_ms:.2f} ms (CLI={rep.internal_ms:.2f} ms) · "
+                    f"WS={rep.peak_ws_mb:.2f} MB · Commit={rep.peak_commit_mb:.2f} MB"
+                ),
+            }
         except Exception as exc:
             rep = VerifyModeReport(mode="hanp_orig_tau", label="Đối chiếu HANP-Miner.exe gốc", status="error", note=str(exc))
             reports.append(rep)
@@ -1695,7 +1938,11 @@ def iter_verify_on_path(dataset_path: Path, ds_info: DatasetInfo, req: VerifyReq
         mingap=req.mingap, maxgap=req.maxgap, util=req.util,
         ground_truth_engine="Top-K NETGAP + Đối chiếu chéo HANP-Miner.exe gốc tại τ",
         ground_truth_count=len(gt_patterns), ground_truth_sha256=gt_sha,
-        ground_truth_ms=gt_ms, all_passed=all_passed, reports=reports,
+        ground_truth_ms=gt_ms, ground_truth_wall_ms=gt_wall_ms,
+        ground_truth_internal_ms=gt_internal_ms, ground_truth_peak_ws_mb=gt_ws_mb,
+        ground_truth_peak_commit_mb=gt_commit_mb, ground_truth_cli_ram_mb=gt_cli_ram_mb,
+        ground_truth_cli_command=gt_cli_cmd,
+        all_passed=all_passed, reports=reports,
     )
     yield {"type": "done", "result": final_res.model_dump(), "message": f"Hoàn tất kiểm chứng: {'PASS' if all_passed else 'FAIL'}."}
 
@@ -1803,10 +2050,10 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
     tau_for_legacy = minau_val or 2500.0
 
     if is_minau and has_support_algo:
-        yield {"type": "log", "message": f"Đang xác định k tương đương với số mẫu tại minau={minau_val:g}..."}
+        yield {"type": "log", "message": f"Đang xác định k tương đương với số mẫu tại minau={_fmt_float_arg(minau_val)}..."}  # type: ignore[arg-type]
         try:
             ref_raw = _run_miner_json(
-                [str(CPP_EXE), str(dataset_path), str(req.mingap), str(req.maxgap), "1", "dfom_full", "--util", req.util.strip() or "dna", "--minau", str(minau_val), "--json"],
+                [str(CPP_EXE), str(dataset_path), str(req.mingap), str(req.maxgap), "1", "dfom_full", "--util", req.util.strip() or "dna", "--minau", _fmt_float_arg(minau_val), "--json"],  # type: ignore[arg-type]
                 HANP_ROOT,
                 timeout_sec=req.timeout_sec,
             )
@@ -1877,34 +2124,19 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     yield {"type": "algo_done", "summary": item.model_dump(), "message": f"[{a_idx}/{total_algos}] Bỏ qua {spec['name']}: không phải bảng chữ cái DNA"}
                     continue
 
-            extra_note = ""
-            if spec["binary"] == "HANP-Miner.exe":
-                thresh_val = max(1, int(math.floor(tau_for_legacy)))
-                cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), str(thresh_val)]
-                threshold_label = f"minau={thresh_val}"
-            elif spec["binary"] == "HANP-Miner-Fast.exe":
-                thresh_val = max(0.001, tau_for_legacy - (1e-3 if not is_minau else 0.0))
-                cmd = [str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap), f"{thresh_val:.3f}"]
-                threshold_label = f"minau={thresh_val:.3f}" if not is_minau else f"minau={thresh_val:g}"
-            elif spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                cmd = [
-                    str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap),
-                    str(k_val or 1), spec["mode"], "--util", req.util.strip() or "dna",
-                ]
-                if is_minau and minau_val is not None:
-                    cmd.extend(["--minau", str(minau_val)])
-                    threshold_label = f"minau={minau_val:g}"
-                else:
-                    threshold_label = f"k={k_val}"
-                cmd.append("--json")
-            else:
-                cmd = [
-                    str(exe_path), str(dataset_path), str(req.mingap), str(req.maxgap),
-                    str(k_for_support), spec["mode"],
-                ]
-                threshold_label = f"k={k_for_support}" + (" (từ MinAU)" if is_minau else "")
-                if is_minau:
-                    extra_note = f"Chạy với Top-{k_for_support} Support tương đương số mẫu tại minau={minau_val:g}. "
+            cmd, threshold_label, extra_note = _build_algo_command(
+                spec=spec,
+                dataset_path=dataset_path,
+                mingap=req.mingap,
+                maxgap=req.maxgap,
+                util=req.util,
+                threshold_mode=req.threshold_mode,
+                minau_val=minau_val,
+                k_val=k_val or 1,
+                k_for_support=k_for_support,
+                tau_for_legacy=tau_for_legacy,
+            )
+            cli_cmd = subprocess.list2cmdline(cmd)
 
             total_iters = req.warmup + req.repeats
             run_rows: list[StabilityRunRow] = []
@@ -1926,39 +2158,17 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     "message": f"[{a_idx}/{total_algos} · {phase_lbl}] Đang chạy tuần tự {spec['name']} ({threshold_label})...",
                 }
 
+                for rf_name in ("result_fature.txt", "result_file.txt"):
+                    (tmp_cwd / rf_name).unlink(missing_ok=True)
                 st, _rc, wall_ms, ws_mb, commit_mb, out_text = _run_once_measured(cmd, tmp_cwd, req.timeout_sec)
                 if st != "ok":
                     algo_status = st
                     err_note = out_text.strip()[:240] or f"Exit status {st}"
                     break
 
-                internal_ms = wall_ms
-                patterns_cnt = 0
-                cands_cnt = 0
-                res_hash = ""
-
-                if spec["binary"] == "HANP-Miner-TopK-AU.exe":
-                    parsed = json.loads(out_text)
-                    internal_ms = float(parsed["summary"]["total_ms"])
-                    patterns_cnt = int(parsed["summary"]["returned"])
-                    cands_cnt = int(parsed["summary"]["cands"])
-                    res_hash = _patterns_sha256(parsed["patterns"])[:16]
-                elif spec["binary"] in ("HANP-Miner.exe", "HANP-Miner-Fast.exe"):
-                    m = LEGACY_SUMMARY_RE.search(out_text)
-                    if m:
-                        patterns_cnt, elapsed_ms, cands_cnt = map(int, m.groups())
-                        internal_ms = float(elapsed_ms)
-                    res_hash = hashlib.sha256(out_text[: out_text.find("The number of frequent")].encode()).hexdigest()[:16]
-                else:
-                    lines = out_text.splitlines()
-                    summary_line = next((ln for ln in reversed(lines) if ln.startswith("SUMMARY\t")), "")
-                    if summary_line:
-                        fields = dict(tok.split("=", 1) for tok in summary_line.split("\t")[1:] if "=" in tok)
-                        internal_ms = float(fields.get("total_ms", wall_ms))
-                        patterns_cnt = int(fields.get("returned", 0))
-                        cands_cnt = int(fields.get("cands", 0))
-                    pat_lines = [ln for ln in lines[1:-1] if "\t" in ln]
-                    res_hash = hashlib.sha256("\n".join(pat_lines).encode()).hexdigest()[:16]
+                internal_ms, patterns_cnt, cands_cnt, res_hash, cli_ram = _parse_algo_run_output(
+                    spec, out_text, wall_ms, cwd=tmp_cwd, dataset_path=dataset_path
+                )
 
                 row = StabilityRunRow(
                     run_index=run_num,
@@ -1968,6 +2178,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     internal_ms=round(internal_ms, 3),
                     peak_ws_mb=round(ws_mb, 3),
                     peak_commit_mb=round(commit_mb, 3),
+                    cli_ram_mb=cli_ram,
                     patterns=patterns_cnt,
                     candidates=cands_cnt,
                     result_sha256=res_hash,
@@ -1976,6 +2187,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
 
                 measured_so_far = [r for r in run_rows if not r.is_warmup]
                 uniq_so_far = len({r.result_sha256 for r in measured_so_far})
+                cli_rams_so_far = [r.cli_ram_mb for r in measured_so_far if r.cli_ram_mb is not None]
                 partial_sum = StabilityAlgoSummary(
                     id=spec["id"],
                     name=spec["name"],
@@ -1984,6 +2196,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     status="ok",
                     note=(extra_note + spec["description"]).strip(),
                     threshold_used=threshold_label,
+                    cli_command=cli_cmd,
                     measured_runs=len(measured_so_far),
                     warmup_runs=req.warmup,
                     unique_hashes=uniq_so_far,
@@ -1992,6 +2205,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     internal_ms=_compute_extended_stats([r.internal_ms for r in measured_so_far]) if measured_so_far else None,
                     peak_ws_mb=_compute_extended_stats([r.peak_ws_mb for r in measured_so_far]) if measured_so_far else None,
                     peak_commit_mb=_compute_extended_stats([r.peak_commit_mb for r in measured_so_far]) if measured_so_far else None,
+                    cli_ram_mb=_compute_extended_stats(cli_rams_so_far) if cli_rams_so_far else None,
                     runs=list(run_rows),
                 )
                 yield {
@@ -2002,7 +2216,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                     "partial_summary": partial_sum.model_dump(),
                     "message": (
                         f"✓ [{a_idx}/{total_algos} · {phase_lbl}] {spec['name']}: "
-                        f"Wall={row.wall_ms:.2f} ms (Internal={row.internal_ms:.2f} ms) · "
+                        f"Wall={row.wall_ms:.2f} ms (CLI={row.internal_ms:.2f} ms) · "
                         f"WS={row.peak_ws_mb:.2f} MB · Commit={row.peak_commit_mb:.2f} MB · Hash={row.result_sha256}"
                     ),
                 }
@@ -2012,13 +2226,14 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                 item = StabilityAlgoSummary(
                     id=spec["id"], name=spec["name"], binary=spec["binary"],
                     category=spec["category"], status=algo_status,  # type: ignore[arg-type]
-                    note=err_note, threshold_used=threshold_label, runs=run_rows,
+                    note=err_note, threshold_used=threshold_label, cli_command=cli_cmd, runs=run_rows,
                 )
                 results.append(item)
                 yield {"type": "algo_done", "summary": item.model_dump(), "message": f"✗ {spec['name']} lỗi ({algo_status}): {err_note}"}
                 continue
 
             uniq_hashes = len({r.result_sha256 for r in measured})
+            cli_rams = [r.cli_ram_mb for r in measured if r.cli_ram_mb is not None]
             item = StabilityAlgoSummary(
                 id=spec["id"],
                 name=spec["name"],
@@ -2027,6 +2242,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                 status="ok",
                 note=(extra_note + spec["description"]).strip(),
                 threshold_used=threshold_label,
+                cli_command=cli_cmd,
                 measured_runs=len(measured),
                 warmup_runs=req.warmup,
                 unique_hashes=uniq_hashes,
@@ -2035,6 +2251,7 @@ def iter_stability_events(req: StabilityRequest) -> Iterator[dict[str, Any]]:
                 internal_ms=_compute_extended_stats([r.internal_ms for r in measured]),
                 peak_ws_mb=_compute_extended_stats([r.peak_ws_mb for r in measured]),
                 peak_commit_mb=_compute_extended_stats([r.peak_commit_mb for r in measured]),
+                cli_ram_mb=_compute_extended_stats(cli_rams) if cli_rams else None,
                 runs=run_rows,
             )
             results.append(item)
@@ -2094,7 +2311,7 @@ def build_stability_excel(res: StabilityResponse) -> bytes:
             "Wall StdDev (ms)", "Wall CV (%)",
             "Internal Median (ms)", "Internal IQR (ms)", "Internal CV (%)",
             "Peak WS Median (MB)", "Peak WS IQR (MB)", "Peak WS Max (MB)",
-            "Peak Commit Median (MB)", "Peak Commit Max (MB)", "Ghi chu",
+            "Peak Commit Median (MB)", "Peak Commit Max (MB)", "Lenh CLI", "Ghi chu",
         ],
     )
     for r in res.results:
@@ -2122,6 +2339,7 @@ def build_stability_excel(res: StabilityResponse) -> bytes:
                 r.peak_ws_mb.max if r.peak_ws_mb else None,
                 r.peak_commit_mb.median if r.peak_commit_mb else None,
                 r.peak_commit_mb.max if r.peak_commit_mb else None,
+                r.cli_command,
                 r.note,
             ]
         )

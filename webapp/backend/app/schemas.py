@@ -44,10 +44,16 @@ class MiningSummary(BaseModel):
     util: str
     tau: float
     total_ms: float
+    wall_ms: float = 0.0
+    internal_ms: float = 0.0
     read_ms: float
     index_ms: float
     intersect_ms: float
     peak_ram_mb: float
+    peak_ws_mb: float = 0.0
+    peak_commit_mb: float = 0.0
+    cli_ram_mb: float | None = None
+    cli_command: str = ""
     cands: int
     pruned_global: int
     pruned_seq: int
@@ -195,6 +201,8 @@ class AlgorithmInfo(BaseModel):
 
 class CompareRequest(BaseModel):
     dataset_id: str
+    threshold_mode: Literal["minau", "topk"] = "topk"
+    minau: float | None = Field(None, gt=0)
     k: int = Field(20, ge=1, le=5000)
     mingap: int = Field(0, ge=0, le=1000)
     maxgap: int = Field(3, ge=0, le=1000)
@@ -209,7 +217,8 @@ class CompareRequest(BaseModel):
             "lowram_full",
         ]
     )
-    repeats: int = Field(1, ge=1, le=5)
+    repeats: int = Field(1, ge=1, le=20)
+    warmup: int = Field(0, ge=0, le=5)
     minsup_override: float | None = Field(None, gt=0)
     timeout_sec: int = Field(60, ge=5, le=240)
 
@@ -225,12 +234,15 @@ class MetricStats(BaseModel):
 
 class CompareRunSample(BaseModel):
     run_index: int
+    is_warmup: bool = False
     wall_ms: float
     internal_ms: float
     peak_ws_mb: float
     peak_commit_mb: float
+    cli_ram_mb: float | None = None
     patterns: int
     candidates: int
+    result_sha256: str = ""
 
 
 class CompareAlgorithmResult(BaseModel):
@@ -241,11 +253,14 @@ class CompareAlgorithmResult(BaseModel):
     status: Literal["ok", "skipped", "timeout", "error"]
     note: str = ""
     threshold_used: str = ""
+    cli_command: str = ""
     repeats: int = 0
+    warmup_runs: int = 0
     wall_ms: MetricStats | None = None
     internal_ms: MetricStats | None = None
     peak_ws_mb: MetricStats | None = None
     peak_commit_mb: MetricStats | None = None
+    cli_ram_mb: MetricStats | None = None
     patterns_returned: int = 0
     candidates: int = 0
     runs: list[CompareRunSample] = Field(default_factory=list)
@@ -253,11 +268,14 @@ class CompareAlgorithmResult(BaseModel):
 
 class CompareResponse(BaseModel):
     dataset: DatasetInfo
+    threshold_mode: Literal["minau", "topk"] = "topk"
+    minau_used: float | None = None
     k: int
     mingap: int
     maxgap: int
     util: str
     repeats: int
+    warmup: int = 0
     derived_tau: float | None = None
     minsup_used: float | None = None
     results: list[CompareAlgorithmResult]
@@ -310,6 +328,12 @@ class VerifyModeReport(BaseModel):
     gt_sha256: str = ""
     target_sha256: str = ""
     total_ms: float = 0.0
+    wall_ms: float = 0.0
+    internal_ms: float = 0.0
+    peak_ws_mb: float = 0.0
+    peak_commit_mb: float = 0.0
+    cli_ram_mb: float | None = None
+    cli_command: str = ""
     note: str = ""
     diffs: list[VerifyDiffItem] = Field(default_factory=list)
 
@@ -326,6 +350,12 @@ class VerifyResponse(BaseModel):
     ground_truth_count: int
     ground_truth_sha256: str
     ground_truth_ms: float
+    ground_truth_wall_ms: float = 0.0
+    ground_truth_internal_ms: float = 0.0
+    ground_truth_peak_ws_mb: float = 0.0
+    ground_truth_peak_commit_mb: float = 0.0
+    ground_truth_cli_ram_mb: float | None = None
+    ground_truth_cli_command: str = ""
     all_passed: bool
     reports: list[VerifyModeReport]
 
@@ -373,6 +403,7 @@ class StabilityRunRow(BaseModel):
     internal_ms: float
     peak_ws_mb: float
     peak_commit_mb: float
+    cli_ram_mb: float | None = None
     patterns: int
     candidates: int
     result_sha256: str
@@ -386,6 +417,7 @@ class StabilityAlgoSummary(BaseModel):
     status: Literal["ok", "skipped", "timeout", "error"]
     note: str = ""
     threshold_used: str = ""
+    cli_command: str = ""
     measured_runs: int = 0
     warmup_runs: int = 0
     unique_hashes: int = 0
@@ -394,6 +426,7 @@ class StabilityAlgoSummary(BaseModel):
     internal_ms: ExtendedStats | None = None
     peak_ws_mb: ExtendedStats | None = None
     peak_commit_mb: ExtendedStats | None = None
+    cli_ram_mb: ExtendedStats | None = None
     runs: list[StabilityRunRow] = Field(default_factory=list)
 
 

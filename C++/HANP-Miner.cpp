@@ -18,7 +18,7 @@ char S[N];  //sequence
 int jz=0;
 int h=0;
 
-//ï¿½æ´¢Ð§ï¿½ï¿½Öµ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¹ï¿½ï¿½
+//´æ´¢Ð§ÓÃÖµ ºóÃæÊä³öÊ¹ÓÃ
 double unum[K];
 int ww=0;
 
@@ -69,7 +69,7 @@ double hupval=0;
 double uphupval=0;
 
 void deal_range(string pattern)      
-//put sub-pattern "a[1,3]b" into sub_ptn and sub_ptn.start=aï¿½ï¿½sub_ptn.end=b, sub_ptn.min=1ï¿½ï¿½sub_ptn.max=3
+//put sub-pattern "a[1,3]b" into sub_ptn and sub_ptn.start=a£¬sub_ptn.end=b, sub_ptn.min=1£¬sub_ptn.max=3
 {
 	ptn_len=0;
 	memset(sub_ptn, 0, sizeof(sub_ptn_struct));
@@ -145,7 +145,7 @@ int binary_search(int level,string cand,int low,int high)
 }
 
 
-void gen_candidate(int level)//Ê¹ï¿½ï¿½canArrï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Éºï¿½Ñ¡Ä£Ê½ï¿½ï¿½ï¿½ï¿½Æ´ï¿½ï¿½
+void gen_candidate(int level)//Ê¹ÓÃcanArrÊý×éµÄÄ£Ê½Öð²ãÉú³ÉºòÑ¡Ä£Ê½¡ª¡ªÆ´½Ó
 {
 	int size = canArr[level-1].size();
 	int start = 0;
@@ -180,7 +180,7 @@ void gen_candidate(int level)//Ê¹ï¿½ï¿½canArrï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï
 	}
 }
 
-void min_freItem()//ï¿½ï¿½ï¿½É³ï¿½ï¿½ï¿½Îª1ï¿½ï¿½Æµï¿½ï¿½Ä£Ê½
+void min_freItem()//Éú³É³¤¶ÈÎª1µÄÆµ·±Ä£Ê½
 {
 	 map <string, int > counter;
 	 string mine;
@@ -262,7 +262,7 @@ int create_subnettree(vector <int> *nettree,int parent,int L,int pop)
 		return 1;
 	}
 	int flag=0;
-	for(j=parent+sub_ptn[L-2].min+1;j<=parent+sub_ptn[L-2].max+1;j++)//ï¿½ï¿½Ï¶Ô¼ï¿½ï¿½ï¿½Â²ï¿½ï¿½ï¿½
+	for(j=parent+sub_ptn[L-2].min+1;j<=parent+sub_ptn[L-2].max+1;j++)//¼äÏ¶Ô¼ÊøÏÂ²éÕÒ
 	{	
 		if(S[j]==sub_ptn[L-2].end)
 		{
@@ -282,7 +282,7 @@ int create_subnettree(vector <int> *nettree,int parent,int L,int pop)
 			
 				int local=nettree[L-1].size();
 				int ident=0;
-				ident=create_subnettree(nettree,j,L+1,local-1);//jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½Î»ï¿½Ã£ï¿½
+				ident=create_subnettree(nettree,j,L+1,local-1);//j´ú±íÍøÊ÷ÖÐµÄÎ»ÖÃ£¬
 				if(ident==1)
 				{
 					return 1;
@@ -290,7 +290,7 @@ int create_subnettree(vector <int> *nettree,int parent,int L,int pop)
 		
 			}
 			
-		}///ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç°ï¿½Úµï¿½
+		}///´´½¨µ±Ç°½Úµã
 	}
 	return 0;
 
@@ -299,16 +299,14 @@ int create_subnettree(vector <int> *nettree,int parent,int L,int pop)
 int create_nettree(vector <int> *nettree)
 {	
 	int occurnum=0;
-	int i=0;
-	for (i=0;i<ptn_len+1;i++)
-		nettree[i].clear();//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
+	for (int i=0;i<ptn_len+1;i++)
+		nettree[i].clear();//ÍøÊ÷²ã³õÊ¼»¯
 	int *start;
 	start=new int[ptn_len+1];
 	for (i=0;i<ptn_len+1;i++)
 		start[i]=0;
 	
-	//TÃ­nh Ä‘á»™ dÃ i chuá»—i trÆ°á»›c vÃ²ng láº·p: int len_S = strlen(S); vÃ  dÃ¹ng i < len_S - ptn_len
-	for (i=0;i<strlen(S)-ptn_len;i++)   			
+	for (i=0;i<strlen(S)-ptn_len;i++)
 	{
 		if(S[i]!=sub_ptn[0].start)
 		{
@@ -395,9 +393,7 @@ int main(int argc, const char *argv[])
 				//rest=minsup-occnum;
 				if(strlen(sDB[t].S) > 0)
 				{
-					//DÃ¹ng con trá» const char* S = sDB[t].S; hoáº·c std::string_view Ä‘á»ƒ duyá»‡t trá»±c tiáº¿p trÃªn dá»¯ liá»‡u sáºµn cÃ³, khÃ´ng tá»‘n chi phÃ­ copy vÃ¹ng nhá»› lá»›n
 					strcpy(S,sDB[t].S);
-					//Gá»i deal_range(p) 1 láº§n duy nháº¥t ngay trÆ°á»›c vÃ²ng láº·p duyá»‡t cÃ¡c chuá»—i sDB
 					deal_range(p);
 					int num=0;
 					if(ptn_len+1 > strlen(S))
@@ -408,10 +404,10 @@ int main(int argc, const char *argv[])
 						nettree=new vector <int> [ptn_len+1];
 						num =create_nettree(nettree);
 						//cout<<"p="<<p<<"\tnum="<<num<<endl;
-						//num=occurnum;//numï¿½ï¿½Ê¾ï¿½ï¿½ï¿½Ý¼ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½Ö§ï¿½Ö¶È£ï¿½occurnumï¿½ï¿½È«ï¿½Ö±ï¿½ï¿½ï¿½
+						//num=occurnum;//num±íÊ¾Êý¾Ý¼¯ÖÐÒ»ÌõÐòÁÐÖÐÄ£Ê½µÄÖ§³Ö¶È£»occurnumÊÇÈ«¾Ö±äÁ¿
 						delete []nettree;
 					}
-					occnum += num;//occnumï¿½ï¿½ï¿½ï¿½mainï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¼ï¿½ï¿½Ðµï¿½Ö§ï¿½Ö¶ï¿½
+					occnum += num;//occnumÊÇÔÚmainº¯ÊýÖÐ¶¨ÒåµÄ£¬±íÊ¾Õâ¸öÄ£Ê½ÔÚÊý¾Ý¼¯ÖÐµÄÖ§³Ö¶È
 				}
 			}
 			hupval=occnum*hupval/p.size();
@@ -453,13 +449,13 @@ int main(int argc, const char *argv[])
 			cout<<canArr[i][j]<<"   ";
 		}
 		cout<<endl;
-	}//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Éºï¿½Ñ¡Ä£Ê½ï¿½Ä¸ï¿½ï¿½Ï½ï¿½Ä£Ê½*/
+	}//Êä³ö¿ÉÒÔÉú³ÉºòÑ¡Ä£Ê½µÄ¸ßÉÏ½çÄ£Ê½*/
 	cout<<"The number of frequent patterns:"<<frenum<<endl;
 	cout <<"The time-consuming:"<<endtime-begintime<<"ms. \n";
 	cout <<"The number of calculation:"<<compnum<<" \n";
 	
 	time_t t = time(0); 
-	char tmp[32]={0};
+	char tmp[32]={NULL};
 	strftime(tmp, sizeof(tmp), "%Y-%m-%d %H:%M:%S",localtime(&t)); 
 	ofstream mcfile; 
 

@@ -22,6 +22,12 @@ g++ -std=c++17 -O2 -DNDEBUG -static HANP-Miner-TopK-AU.cpp -o HANP-Miner-TopK-AU
 
 > Lưu ý: Backend (`hanp_runner.py`) cũng tự kiểm tra và biên dịch lại `HANP-Miner-TopK-AU.exe` nếu thiếu hoặc mã nguồn `.cpp` mới hơn `.exe`.
 
+### Bản đối chứng HANP-Miner
+
+`../C++/HANP-Miner.cpp` và `../Python/HANP_Miner.py` khớp từng byte với mã của tác giả trong `wuc567/Pattern-Mining` tại commit `e39c27efc0bb3615c58160896d137f40741093f4`.
+
+Backend chạy `../C++/HANP-Miner.exe` đã lưu trong repo làm bản đối chứng. Đây là bản dựng của dự án có chỉnh sửa tương thích trình biên dịch. Với GCC hiện tại, mã upstream cần đưa khai báo biến `i` ra trước vòng lặp trong một bản sao để biên dịch. Bản `.exe` dùng cho đối chứng có SHA-256 `70024ad8ade261f6c5e704a7d27eabbe939376d5bd33cff58bd6ba1250930e00`.
+
 ### Kiểm tra nhanh CLI JSON & NETGAP Trace
 
 ```powershell

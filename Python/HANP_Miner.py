@@ -314,8 +314,7 @@ def HANP_Miner(filename, mingap, maxgap, minsup, output_filename = 'result_file.
 	output(f_level, begin_time, end_time, compnum, filename, output_filename)
 
 if (__name__ == '__main__'):
-	filename = 'DataSet/DNA1.txt'
-	minsup = 200
+	filename = 'DataSet/baby.txt'
 	minlen = 1
 	maxlen = 20
 	mingap = 0

@@ -37,10 +37,16 @@ export interface MiningSummary {
   util: string;
   tau: number;
   total_ms: number;
+  wall_ms: number;
+  internal_ms: number;
   read_ms: number;
   index_ms: number;
   intersect_ms: number;
   peak_ram_mb: number;
+  peak_ws_mb: number;
+  peak_commit_mb: number;
+  cli_ram_mb?: number | null;
+  cli_command: string;
   cands: number;
   pruned_global: number;
   pruned_seq: number;
@@ -188,12 +194,15 @@ export interface AlgorithmInfo {
 
 export interface CompareRequest {
   dataset_id: string;
+  threshold_mode?: 'minau' | 'topk';
+  minau?: number | null;
   k: number;
   mingap: number;
   maxgap: number;
   util: string;
   algorithms: string[];
   repeats: number;
+  warmup?: number;
   minsup_override?: number | null;
   timeout_sec?: number;
 }
@@ -209,12 +218,15 @@ export interface MetricStats {
 
 export interface CompareRunSample {
   run_index: number;
+  is_warmup?: boolean;
   wall_ms: number;
   internal_ms: number;
   peak_ws_mb: number;
   peak_commit_mb: number;
+  cli_ram_mb?: number | null;
   patterns: number;
   candidates: number;
+  result_sha256?: string;
 }
 
 export interface CompareAlgorithmResult {
@@ -225,11 +237,14 @@ export interface CompareAlgorithmResult {
   status: 'ok' | 'skipped' | 'timeout' | 'error';
   note: string;
   threshold_used: string;
+  cli_command?: string;
   repeats: number;
+  warmup_runs?: number;
   wall_ms: MetricStats | null;
   internal_ms: MetricStats | null;
   peak_ws_mb: MetricStats | null;
   peak_commit_mb: MetricStats | null;
+  cli_ram_mb?: MetricStats | null;
   patterns_returned: number;
   candidates: number;
   runs: CompareRunSample[];
@@ -237,11 +252,14 @@ export interface CompareAlgorithmResult {
 
 export interface CompareResponse {
   dataset: DatasetInfo;
+  threshold_mode?: 'minau' | 'topk';
+  minau_used?: number | null;
   k: number;
   mingap: number;
   maxgap: number;
   util: string;
   repeats: number;
+  warmup?: number;
   derived_tau: number | null;
   minsup_used: number | null;
   results: CompareAlgorithmResult[];
@@ -287,6 +305,12 @@ export interface VerifyModeReport {
   gt_sha256: string;
   target_sha256: string;
   total_ms: number;
+  wall_ms: number;
+  internal_ms: number;
+  peak_ws_mb: number;
+  peak_commit_mb: number;
+  cli_ram_mb?: number | null;
+  cli_command: string;
   note: string;
   diffs: VerifyDiffItem[];
 }
@@ -303,6 +327,12 @@ export interface VerifyResponse {
   ground_truth_count: number;
   ground_truth_sha256: string;
   ground_truth_ms: number;
+  ground_truth_wall_ms: number;
+  ground_truth_internal_ms: number;
+  ground_truth_peak_ws_mb: number;
+  ground_truth_peak_commit_mb: number;
+  ground_truth_cli_ram_mb?: number | null;
+  ground_truth_cli_command: string;
   all_passed: boolean;
   reports: VerifyModeReport[];
 }
@@ -343,6 +373,7 @@ export interface StabilityRunRow {
   internal_ms: number;
   peak_ws_mb: number;
   peak_commit_mb: number;
+  cli_ram_mb?: number | null;
   patterns: number;
   candidates: number;
   result_sha256: string;
@@ -356,6 +387,7 @@ export interface StabilityAlgoSummary {
   status: 'ok' | 'skipped' | 'timeout' | 'error';
   note: string;
   threshold_used: string;
+  cli_command?: string;
   measured_runs: number;
   warmup_runs: number;
   unique_hashes: number;
@@ -364,6 +396,7 @@ export interface StabilityAlgoSummary {
   internal_ms: ExtendedStats | null;
   peak_ws_mb: ExtendedStats | null;
   peak_commit_mb: ExtendedStats | null;
+  cli_ram_mb?: ExtendedStats | null;
   runs: StabilityRunRow[];
 }
 

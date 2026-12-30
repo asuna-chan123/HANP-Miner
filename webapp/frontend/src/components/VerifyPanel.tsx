@@ -127,6 +127,12 @@ export const VerifyPanel: React.FC<VerifyPanelProps> = ({
               ground_truth_count: Number(ev.ground_truth_count),
               ground_truth_sha256: String(ev.ground_truth_sha256),
               ground_truth_ms: Number(ev.ground_truth_ms),
+              ground_truth_wall_ms: Number(ev.ground_truth_wall_ms ?? 0),
+              ground_truth_internal_ms: Number(ev.ground_truth_internal_ms ?? ev.ground_truth_ms ?? 0),
+              ground_truth_peak_ws_mb: Number(ev.ground_truth_peak_ws_mb ?? 0),
+              ground_truth_peak_commit_mb: Number(ev.ground_truth_peak_commit_mb ?? 0),
+              ground_truth_cli_ram_mb: (ev.ground_truth_cli_ram_mb as number | null) ?? null,
+              ground_truth_cli_command: String(ev.ground_truth_cli_command ?? ''),
               all_passed: true,
               reports: [],
             };
@@ -401,8 +407,13 @@ export const VerifyPanel: React.FC<VerifyPanelProps> = ({
                       : 'FAIL — Phát hiện sai lệch ở ít nhất một thuật toán!'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Chuẩn đối chiếu: <strong>{verifyRes.ground_truth_engine}</strong> · Số mẫu gốc: <strong>{verifyRes.ground_truth_count}</strong> · Thời gian gốc: <strong>{verifyRes.ground_truth_ms.toFixed(2)} ms</strong>
+                  Chuẩn đối chiếu: <strong>{verifyRes.ground_truth_engine}</strong> · Số mẫu gốc: <strong>{verifyRes.ground_truth_count}</strong> · Wall: <strong>{verifyRes.ground_truth_wall_ms.toFixed(2)} ms</strong> · CLI Internal: <strong>{verifyRes.ground_truth_internal_ms.toFixed(2)} ms</strong> · WS: <strong>{verifyRes.ground_truth_peak_ws_mb.toFixed(2)} MB</strong>{verifyRes.ground_truth_cli_ram_mb != null ? <> · CLI RAM: <strong>{verifyRes.ground_truth_cli_ram_mb.toFixed(2)} MB</strong></> : null} · Commit: <strong>{verifyRes.ground_truth_peak_commit_mb.toFixed(2)} MB</strong>
                 </div>
+                {verifyRes.ground_truth_cli_command && (
+                  <div className="mono" style={{ fontSize: 11, color: 'var(--text-soft)', marginTop: 2 }}>
+                    CLI chuẩn: {verifyRes.ground_truth_cli_command}
+                  </div>
+                )}
               </div>
             </div>
             <div className="mono" style={{ fontSize: 11, color: 'var(--text-soft)' }}>
@@ -451,7 +462,10 @@ export const VerifyPanel: React.FC<VerifyPanelProps> = ({
                         Khớp: <strong>{rep.matched_count}/{rep.gt_count}</strong> · Thiếu: <strong>{rep.missing_count}</strong> · Dư: <strong>{rep.extra_count}</strong> · Lệch: <strong>{rep.value_mismatch_count}</strong>
                       </div>
                       <div className="mono" style={{ fontSize: 11, color: 'var(--text-soft)' }}>
-                        Max Δ={rep.max_au_diff} · {rep.total_ms.toFixed(2)} ms
+                        Max Δ={rep.max_au_diff} · Wall {rep.wall_ms.toFixed(2)} ms · CLI {rep.internal_ms.toFixed(2)} ms
+                      </div>
+                      <div className="mono" style={{ fontSize: 11, color: 'var(--text-soft)' }}>
+                        WS {rep.peak_ws_mb.toFixed(2)} MB{rep.cli_ram_mb != null ? ` (CLI ${rep.cli_ram_mb.toFixed(2)})` : ''} · Commit {rep.peak_commit_mb.toFixed(2)} MB
                       </div>
                     </>
                   )}
@@ -480,7 +494,12 @@ export const VerifyPanel: React.FC<VerifyPanelProps> = ({
                 </div>
               </div>
               <div style={{ padding: '8px 16px', background: 'var(--surface-alt)', borderBottom: '1px solid var(--border)', fontSize: 12, color: 'var(--text-muted)' }}>
-                {selectedReport.note}
+                <div>{selectedReport.note}</div>
+                {selectedReport.cli_command && (
+                  <div className="mono" style={{ fontSize: 11, color: 'var(--text-soft)', marginTop: 3 }}>
+                    CLI: {selectedReport.cli_command}
+                  </div>
+                )}
               </div>
               <div className="table-scroll" style={{ maxHeight: 420 }}>
                 {displayedDiffs.length === 0 ? (

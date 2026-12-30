@@ -528,17 +528,18 @@ export const StabilityPanel: React.FC<StabilityPanelProps> = ({
                     <th>Trạng thái</th>
                     <th>Ngưỡng</th>
                     <th>Tính nhất quán (SHA-256)</th>
-                    <th style={{ textAlign: 'right' }}>Median (ms)</th>
+                    <th style={{ textAlign: 'right' }}>Wall Median (ms)</th>
+                    <th style={{ textAlign: 'right' }}>CLI Internal (ms)</th>
                     <th style={{ textAlign: 'right' }}>IQR (ms)</th>
-                    <th style={{ textAlign: 'right' }}>Mean ± StdDev</th>
                     <th style={{ textAlign: 'right' }}>CV (%)</th>
-                    <th style={{ textAlign: 'right' }}>Min / P95 / Max (ms)</th>
-                    <th style={{ textAlign: 'right' }}>Peak WS Median (MB)</th>
+                    <th style={{ textAlign: 'right' }}>Peak WS (MB)</th>
+                    <th style={{ textAlign: 'right' }}>Peak Commit (MB)</th>
+                    <th>Ghi chú / Lệnh CLI</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stabRes.results.map((r) => {
-                    const st = r.wall_ms;
+                    const st = timeMetric === 'wall' ? r.wall_ms : r.internal_ms;
                     return (
                       <tr key={r.id}>
                         <td style={{ fontWeight: 700, color: SERIES_COLORS[r.id] ?? 'var(--text)' }}>{r.name}</td>
@@ -553,15 +554,32 @@ export const StabilityPanel: React.FC<StabilityPanelProps> = ({
                             <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>{r.note}</span>
                           )}
                         </td>
-                        <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>{st ? st.median.toFixed(3) : '—'}</td>
+                        <td className="mono" style={{ textAlign: 'right', fontWeight: timeMetric === 'wall' ? 700 : 500 }}>
+                          {r.wall_ms ? r.wall_ms.median.toFixed(3) : '—'}
+                        </td>
+                        <td className="mono" style={{ textAlign: 'right', fontWeight: timeMetric === 'internal' ? 700 : 500 }}>
+                          {r.internal_ms ? r.internal_ms.median.toFixed(3) : '—'}
+                        </td>
                         <td className="mono" style={{ textAlign: 'right' }}>{st ? st.iqr.toFixed(3) : '—'}</td>
-                        <td className="mono" style={{ textAlign: 'right' }}>{st ? `${st.mean.toFixed(2)} ± ${st.stddev.toFixed(2)}` : '—'}</td>
                         <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>{st ? `${st.cv_pct.toFixed(2)}%` : '—'}</td>
-                        <td className="mono" style={{ textAlign: 'right', color: 'var(--text-soft)' }}>
-                          {st ? `${st.min.toFixed(1)} / ${st.p95.toFixed(1)} / ${st.max.toFixed(1)}` : '—'}
+                        <td className="mono" style={{ textAlign: 'right' }}>
+                          {r.peak_ws_mb ? `${r.peak_ws_mb.median.toFixed(3)} (±${r.peak_ws_mb.iqr.toFixed(2)})` : '—'}
+                          {r.cli_ram_mb ? (
+                            <div style={{ fontSize: 10, color: 'var(--text-soft)' }}>
+                              CLI: {r.cli_ram_mb.median.toFixed(3)}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="mono" style={{ textAlign: 'right' }}>
-                          {r.peak_ws_mb ? `${r.peak_ws_mb.median.toFixed(3)} (IQR ${r.peak_ws_mb.iqr.toFixed(3)})` : '—'}
+                          {r.peak_commit_mb ? `${r.peak_commit_mb.median.toFixed(3)} (±${r.peak_commit_mb.iqr.toFixed(2)})` : '—'}
+                        </td>
+                        <td style={{ fontSize: 11, color: 'var(--text-soft)', maxWidth: 260 }}>
+                          <div>{r.note}</div>
+                          {r.cli_command && (
+                            <div className="mono" style={{ fontSize: 10, color: '#64748b', marginTop: 2, wordBreak: 'break-all' }}>
+                              CLI: {r.cli_command}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );

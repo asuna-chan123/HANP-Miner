@@ -1,0 +1,3 @@
+# Preserve the upstream bytes of the reference sources on checkout.
+/C++/HANP-Miner.cpp -text
+/Python/HANP_Miner.py -text
