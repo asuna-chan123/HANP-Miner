@@ -13,10 +13,13 @@ export interface DatasetInfo {
 
 export interface MineRequest {
   dataset_id: string;
-  k: number;
+  threshold_mode?: 'minau' | 'topk';
+  minau?: number | null;
+  k?: number | null;
   mingap: number;
   maxgap: number;
   mode: RunMode;
+  engine?: 'topk_au' | 'hanp_orig';
   util: string;
 }
 
@@ -52,7 +55,10 @@ export interface MiningConfig {
   file: string;
   mingap: number;
   maxgap: number;
-  k: number;
+  threshold_mode: 'minau' | 'topk';
+  minau: number | null;
+  k: number | null;
+  engine: string;
   mode: string;
   util: string;
   max_util: number;
@@ -75,6 +81,7 @@ export interface TraceRequest {
   seq_index: number;
   max_nodes: number;
   focus_pos: number;
+  focus_occ: number;
 }
 
 export interface SequenceSupportInfo {
@@ -128,6 +135,7 @@ export interface TraceResponse {
   truncated: boolean;
   max_nodes: number;
   focus_pos: number;
+  focus_occ: number;
   sequence_supports: SequenceSupportInfo[];
   nodes: NettreeNode[];
   edges: NettreeEdge[];
@@ -138,10 +146,12 @@ export interface TraceResponse {
 export interface BenchmarkRow {
   dataset: string;
   gap: string;
-  k: number;
+  k: number | null;
+  minau: number | null;
+  param_label: string;
   mode: string;
   total_ms: number;
-  peak_ram_mb: number;
+  peak_ram_mb: number | null;
   index_ms: number;
   intersect_ms: number;
   cands: number;
@@ -158,8 +168,11 @@ export interface BenchmarkSummaryResponse {
   datasets: string[];
   gaps: string[];
   ks: number[];
+  params: string[];
   modes: string[];
   has_repeats: boolean;
+  has_ram_data: boolean;
+  missing_ram_rows: number;
 }
 
 export interface AlgorithmInfo {
@@ -234,6 +247,140 @@ export interface CompareResponse {
   results: CompareAlgorithmResult[];
 }
 
+export interface VerifyRequest {
+  dataset_id: string;
+  threshold_mode: 'minau' | 'topk';
+  minau?: number | null;
+  k?: number | null;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  algorithms?: string[];
+  target_modes?: string[];
+}
+
+export interface VerifyDiffItem {
+  motif: string;
+  status: 'match' | 'value_mismatch' | 'missing_in_target' | 'extra_in_target';
+  gt_rank: number | null;
+  target_rank: number | null;
+  gt_au: number | null;
+  target_au: number | null;
+  au_diff: number | null;
+  gt_support: number | null;
+  target_support: number | null;
+}
+
+export interface VerifyModeReport {
+  mode: string;
+  label: string;
+  status: 'pass' | 'fail' | 'skipped' | 'error';
+  exact_match: boolean;
+  order_match: boolean;
+  gt_count: number;
+  target_count: number;
+  matched_count: number;
+  missing_count: number;
+  extra_count: number;
+  value_mismatch_count: number;
+  max_au_diff: number;
+  gt_sha256: string;
+  target_sha256: string;
+  total_ms: number;
+  note: string;
+  diffs: VerifyDiffItem[];
+}
+
+export interface VerifyResponse {
+  dataset: DatasetInfo;
+  threshold_mode: 'minau' | 'topk';
+  minau_used: number | null;
+  k_used: number | null;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  ground_truth_engine: string;
+  ground_truth_count: number;
+  ground_truth_sha256: string;
+  ground_truth_ms: number;
+  all_passed: boolean;
+  reports: VerifyModeReport[];
+}
+
+export interface StabilityRequest {
+  dataset_id: string;
+  threshold_mode: 'minau' | 'topk';
+  minau?: number | null;
+  k?: number | null;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  algorithms: string[];
+  repeats: number;
+  warmup: number;
+  timeout_sec?: number;
+}
+
+export interface ExtendedStats {
+  n: number;
+  min: number;
+  q1: number;
+  median: number;
+  mean: number;
+  q3: number;
+  iqr: number;
+  p95: number;
+  max: number;
+  stddev: number;
+  cv_pct: number;
+}
+
+export interface StabilityRunRow {
+  run_index: number;
+  is_warmup: boolean;
+  status: string;
+  wall_ms: number;
+  internal_ms: number;
+  peak_ws_mb: number;
+  peak_commit_mb: number;
+  patterns: number;
+  candidates: number;
+  result_sha256: string;
+}
+
+export interface StabilityAlgoSummary {
+  id: string;
+  name: string;
+  binary: string;
+  category: 'AU' | 'Support';
+  status: 'ok' | 'skipped' | 'timeout' | 'error';
+  note: string;
+  threshold_used: string;
+  measured_runs: number;
+  warmup_runs: number;
+  unique_hashes: number;
+  deterministic: boolean;
+  wall_ms: ExtendedStats | null;
+  internal_ms: ExtendedStats | null;
+  peak_ws_mb: ExtendedStats | null;
+  peak_commit_mb: ExtendedStats | null;
+  runs: StabilityRunRow[];
+}
+
+export interface StabilityResponse {
+  dataset: DatasetInfo;
+  threshold_mode: 'minau' | 'topk';
+  minau_used: number | null;
+  k_used: number | null;
+  mingap: number;
+  maxgap: number;
+  util: string;
+  repeats: number;
+  warmup: number;
+  timestamp: string;
+  results: StabilityAlgoSummary[];
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? '';
 
 async function handleJson<T>(res: Response): Promise<T> {
@@ -299,6 +446,11 @@ export async function getDefaultBenchmark(): Promise<BenchmarkSummaryResponse> {
   return handleJson(res);
 }
 
+export async function getTnospBenchmark(): Promise<BenchmarkSummaryResponse> {
+  const res = await fetch(`${API_BASE}/api/benchmark/tnosp`);
+  return handleJson(res);
+}
+
 export async function uploadBenchmarkCsv(file: File): Promise<BenchmarkSummaryResponse> {
   const form = new FormData();
   form.append('file', file);
@@ -321,4 +473,111 @@ export async function runComparison(req: CompareRequest): Promise<CompareRespons
     body: JSON.stringify(req),
   });
   return handleJson(res);
+}
+
+export async function runVerify(req: VerifyRequest): Promise<VerifyResponse> {
+  const res = await fetch(`${API_BASE}/api/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  });
+  return handleJson(res);
+}
+
+export async function runPaperEx5Verify(): Promise<VerifyResponse> {
+  const res = await fetch(`${API_BASE}/api/verify/paper-ex5`, { method: 'POST' });
+  return handleJson(res);
+}
+
+export async function runStability(req: StabilityRequest): Promise<StabilityResponse> {
+  const res = await fetch(`${API_BASE}/api/stability`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  });
+  return handleJson(res);
+}
+
+export async function downloadStabilityExcel(data: StabilityResponse): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/stability/export-xlsx`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    throw new Error(`Xuất Excel thất bại (HTTP ${res.status})`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const dsName = data.dataset.name.replace(/[^a-zA-Z0-9._-]+/g, '_');
+  a.download = `hanp_stability_${dsName}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export interface StreamEventBase {
+  type: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+async function streamNdjson(
+  path: string,
+  payload: unknown,
+  onEvent: (ev: StreamEventBase) => void
+): Promise<void> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) {
+    throw new Error('Trình duyệt không hỗ trợ ReadableStream');
+  }
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nlIdx = buffer.indexOf('\n');
+    while (nlIdx !== -1) {
+      const line = buffer.slice(0, nlIdx).trim();
+      buffer = buffer.slice(nlIdx + 1);
+      if (line) {
+        const parsed = JSON.parse(line) as StreamEventBase;
+        if (parsed.type === 'error') {
+          throw new Error(String(parsed.message ?? 'Streaming error'));
+        }
+        onEvent(parsed);
+      }
+      nlIdx = buffer.indexOf('\n');
+    }
+  }
+  const tail = buffer.trim();
+  if (tail) {
+    const parsed = JSON.parse(tail) as StreamEventBase;
+    if (parsed.type === 'error') {
+      throw new Error(String(parsed.message ?? 'Streaming error'));
+    }
+    onEvent(parsed);
+  }
+}
+
+export function streamComparison(req: CompareRequest, onEvent: (ev: StreamEventBase) => void): Promise<void> {
+  return streamNdjson('/api/compare/stream', req, onEvent);
+}
+
+export function streamVerify(req: VerifyRequest, onEvent: (ev: StreamEventBase) => void): Promise<void> {
+  return streamNdjson('/api/verify/stream', req, onEvent);
+}
+
+export function streamStability(req: StabilityRequest, onEvent: (ev: StreamEventBase) => void): Promise<void> {
+  return streamNdjson('/api/stability/stream', req, onEvent);
 }

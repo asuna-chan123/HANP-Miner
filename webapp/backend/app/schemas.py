@@ -20,10 +20,13 @@ class DatasetInfo(BaseModel):
 
 class MineRequest(BaseModel):
     dataset_id: str = Field(..., description="Sample filename (e.g. DNA1.txt) or uploaded dataset id")
-    k: int = Field(20, ge=1, le=5000)
+    threshold_mode: Literal["minau", "topk"] | None = None
+    minau: float | None = Field(None, gt=0)
+    k: int | None = Field(None, ge=1, le=5000)
     mingap: int = Field(0, ge=0, le=1000)
     maxgap: int = Field(3, ge=0, le=1000)
     mode: RunModeType = "dfom_full"
+    engine: Literal["topk_au", "hanp_orig"] = "topk_au"
     util: str = Field("dna", description="Preset (dna|sales|protein) or custom key=val pairs")
 
 
@@ -59,7 +62,10 @@ class MiningConfig(BaseModel):
     file: str
     mingap: int
     maxgap: int
-    k: int
+    threshold_mode: Literal["minau", "topk"] = "minau"
+    minau: float | None = None
+    k: int | None = None
+    engine: str = "topk_au"
     mode: str
     util: str
     max_util: float
@@ -82,6 +88,7 @@ class TraceRequest(BaseModel):
     seq_index: int = Field(-1, ge=-1)
     max_nodes: int = Field(250, ge=20, le=2000)
     focus_pos: int = Field(-1, ge=-1)
+    focus_occ: int = Field(-1, ge=-1)
 
 
 class SequenceSupportInfo(BaseModel):
@@ -135,6 +142,7 @@ class TraceResponse(BaseModel):
     truncated: bool
     max_nodes: int
     focus_pos: int
+    focus_occ: int = -1
     sequence_supports: list[SequenceSupportInfo]
     nodes: list[NettreeNode]
     edges: list[NettreeEdge]
@@ -145,10 +153,12 @@ class TraceResponse(BaseModel):
 class BenchmarkRow(BaseModel):
     dataset: str
     gap: str
-    k: int
+    k: int | None = None
+    minau: float | None = None
+    param_label: str = ""
     mode: str
     total_ms: float
-    peak_ram_mb: float
+    peak_ram_mb: float | None = None
     index_ms: float = 0.0
     intersect_ms: float = 0.0
     cands: int = 0
@@ -165,8 +175,11 @@ class BenchmarkSummaryResponse(BaseModel):
     datasets: list[str]
     gaps: list[str]
     ks: list[int]
+    params: list[str] = Field(default_factory=list)
     modes: list[str]
     has_repeats: bool
+    has_ram_data: bool = True
+    missing_ram_rows: int = 0
 
 
 class AlgorithmInfo(BaseModel):
@@ -248,3 +261,151 @@ class CompareResponse(BaseModel):
     derived_tau: float | None = None
     minsup_used: float | None = None
     results: list[CompareAlgorithmResult]
+
+
+# ============================================================================
+# Equivalence Verification against Original HANP-Miner Problem
+# ============================================================================
+
+
+class VerifyRequest(BaseModel):
+    dataset_id: str
+    threshold_mode: Literal["minau", "topk"] = "minau"
+    minau: float | None = Field(None, gt=0)
+    k: int | None = Field(None, ge=1, le=5000)
+    mingap: int = Field(0, ge=0, le=1000)
+    maxgap: int = Field(3, ge=0, le=1000)
+    util: str = "dna"
+    algorithms: list[str] | None = None
+    target_modes: list[str] = Field(
+        default_factory=lambda: ["dfom_full", "dfom_bound", "dfom_idx", "dfom_seq", "netgap"]
+    )
+
+
+class VerifyDiffItem(BaseModel):
+    motif: str
+    status: Literal["match", "value_mismatch", "missing_in_target", "extra_in_target"]
+    gt_rank: int | None = None
+    target_rank: int | None = None
+    gt_au: float | None = None
+    target_au: float | None = None
+    au_diff: float | None = None
+    gt_support: int | None = None
+    target_support: int | None = None
+
+
+class VerifyModeReport(BaseModel):
+    mode: str
+    label: str
+    status: Literal["pass", "fail", "skipped", "error"]
+    exact_match: bool = False
+    order_match: bool = False
+    gt_count: int = 0
+    target_count: int = 0
+    matched_count: int = 0
+    missing_count: int = 0
+    extra_count: int = 0
+    value_mismatch_count: int = 0
+    max_au_diff: float = 0.0
+    gt_sha256: str = ""
+    target_sha256: str = ""
+    total_ms: float = 0.0
+    note: str = ""
+    diffs: list[VerifyDiffItem] = Field(default_factory=list)
+
+
+class VerifyResponse(BaseModel):
+    dataset: DatasetInfo
+    threshold_mode: Literal["minau", "topk"]
+    minau_used: float | None = None
+    k_used: int | None = None
+    mingap: int
+    maxgap: int
+    util: str
+    ground_truth_engine: str
+    ground_truth_count: int
+    ground_truth_sha256: str
+    ground_truth_ms: float
+    all_passed: bool
+    reports: list[VerifyModeReport]
+
+
+# ============================================================================
+# Repeated Stability Benchmark & Excel Export
+# ============================================================================
+
+
+class StabilityRequest(BaseModel):
+    dataset_id: str
+    threshold_mode: Literal["minau", "topk"] = "minau"
+    minau: float | None = Field(None, gt=0)
+    k: int | None = Field(None, ge=1, le=5000)
+    mingap: int = Field(0, ge=0, le=1000)
+    maxgap: int = Field(3, ge=0, le=1000)
+    util: str = "dna"
+    algorithms: list[str] = Field(
+        default_factory=lambda: ["hanp_orig", "topk_au_netgap", "topk_au_dfom"]
+    )
+    repeats: int = Field(10, ge=2, le=50)
+    warmup: int = Field(1, ge=0, le=5)
+    timeout_sec: int = Field(60, ge=5, le=240)
+
+
+class ExtendedStats(BaseModel):
+    n: int
+    min: float
+    q1: float
+    median: float
+    mean: float
+    q3: float
+    iqr: float
+    p95: float
+    max: float
+    stddev: float
+    cv_pct: float
+
+
+class StabilityRunRow(BaseModel):
+    run_index: int
+    is_warmup: bool
+    status: str
+    wall_ms: float
+    internal_ms: float
+    peak_ws_mb: float
+    peak_commit_mb: float
+    patterns: int
+    candidates: int
+    result_sha256: str
+
+
+class StabilityAlgoSummary(BaseModel):
+    id: str
+    name: str
+    binary: str
+    category: Literal["AU", "Support"]
+    status: Literal["ok", "skipped", "timeout", "error"]
+    note: str = ""
+    threshold_used: str = ""
+    measured_runs: int = 0
+    warmup_runs: int = 0
+    unique_hashes: int = 0
+    deterministic: bool = False
+    wall_ms: ExtendedStats | None = None
+    internal_ms: ExtendedStats | None = None
+    peak_ws_mb: ExtendedStats | None = None
+    peak_commit_mb: ExtendedStats | None = None
+    runs: list[StabilityRunRow] = Field(default_factory=list)
+
+
+class StabilityResponse(BaseModel):
+    dataset: DatasetInfo
+    threshold_mode: Literal["minau", "topk"]
+    minau_used: float | None = None
+    k_used: int | None = None
+    mingap: int
+    maxgap: int
+    util: str
+    repeats: int
+    warmup: int
+    timestamp: str
+    results: list[StabilityAlgoSummary]

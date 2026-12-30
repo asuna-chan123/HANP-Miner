@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Gauge, HardDrive, Play, Timer, Zap } from 'lucide-react';
 import {
   getAlgorithms,
-  runComparison,
+  streamComparison,
   type AlgorithmInfo,
   type CompareAlgorithmResult,
   type CompareResponse,
   type DatasetInfo,
   type MetricStats,
 } from '../api';
+import { LiveLogPanel, type LiveLogEntry } from './LiveLogPanel';
 import { downloadSvgElement } from './NettreeView';
 
 interface ComparePanelProps {
@@ -22,8 +23,11 @@ const ALGO_COLORS: Record<string, string> = {
   hanp_fast: '#ea580c',
   topk_au_netgap: '#d97706',
   topk_au_dfom: '#2563eb',
+  topk_au_bound: '#0284c7',
+  topk_au_idx: '#4f46e5',
+  topk_au_seq: '#db2777',
   tnosp_netgap: '#7c3aed',
-  tnosp_full: '#0284c7',
+  tnosp_full: '#6366f1',
   lowram_netgap: '#059669',
   lowram_full: '#0d9488',
 };
@@ -282,6 +286,8 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
   const [timeSource, setTimeSource] = useState<'wall' | 'internal'>('wall');
 
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [currentStatus, setCurrentStatus] = useState<string>('');
+  const [logs, setLogs] = useState<LiveLogEntry[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [compareRes, setCompareRes] = useState<CompareResponse | null>(null);
 
@@ -301,28 +307,85 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
     setSelectedAlgos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
+  const pushLog = (text: string, kind: LiveLogEntry['kind'] = 'info') => {
+    const t = new Date().toTimeString().slice(0, 8);
+    setLogs((prev) => [...prev, { time: t, text, kind }]);
+  };
+
+  const upsertResult = (item: CompareAlgorithmResult) => {
+    setCompareRes((prev) => {
+      if (!prev) return prev;
+      const idx = prev.results.findIndex((r) => r.id === item.id);
+      const next =
+        idx >= 0
+          ? prev.results.map((r, i) => (i === idx ? item : r))
+          : [...prev.results, item];
+      return { ...prev, results: next };
+    });
+  };
+
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDatasetId || selectedAlgos.length === 0) return;
     setIsRunning(true);
     setErrorMsg(null);
+    setLogs([]);
+    setCompareRes(null);
+    setCurrentStatus('Đang chuẩn bị so sánh tuần tự...');
+
     try {
       const parsedMinsup = minsupOverride.trim() !== '' ? Number(minsupOverride) : null;
-      const res = await runComparison({
-        dataset_id: selectedDatasetId,
-        k: Math.max(1, Number(k) || 1),
-        mingap: Math.max(0, Number(mingap) || 0),
-        maxgap: Math.max(Number(mingap) || 0, Number(maxgap) || 0),
-        util: util.trim() || 'dna',
-        algorithms: selectedAlgos,
-        repeats,
-        minsup_override: parsedMinsup && parsedMinsup > 0 ? parsedMinsup : null,
-      });
-      setCompareRes(res);
+      await streamComparison(
+        {
+          dataset_id: selectedDatasetId,
+          k: Math.max(1, Number(k) || 1),
+          mingap: Math.max(0, Number(mingap) || 0),
+          maxgap: Math.max(Number(mingap) || 0, Number(maxgap) || 0),
+          util: util.trim() || 'dna',
+          algorithms: selectedAlgos,
+          repeats,
+          minsup_override: parsedMinsup && parsedMinsup > 0 ? parsedMinsup : null,
+        },
+        (ev) => {
+          if (ev.type === 'log') {
+            pushLog(String(ev.message ?? ''), 'info');
+          } else if (ev.type === 'init') {
+            pushLog(String(ev.message ?? ''), 'info');
+            setCompareRes({
+              dataset: ev.dataset as DatasetInfo,
+              k: Number(ev.k),
+              mingap: Number(ev.mingap),
+              maxgap: Number(ev.maxgap),
+              util: String(ev.util),
+              repeats: Number(ev.repeats),
+              derived_tau: (ev.derived_tau as number | null) ?? null,
+              minsup_used: (ev.minsup_used as number | null) ?? null,
+              results: [],
+            });
+          } else if (ev.type === 'running') {
+            setCurrentStatus(String(ev.message ?? 'Đang chạy...'));
+          } else if (ev.type === 'run_done') {
+            pushLog(String(ev.message ?? ''), 'ok');
+            upsertResult(ev.partial_result as CompareAlgorithmResult);
+          } else if (ev.type === 'algo_done') {
+            const item = ev.result as CompareAlgorithmResult;
+            upsertResult(item);
+            if (item.status !== 'ok') {
+              pushLog(String(ev.message ?? item.note), item.status === 'skipped' ? 'info' : 'err');
+            }
+          } else if (ev.type === 'done') {
+            setCompareRes(ev.result as CompareResponse);
+            pushLog(String(ev.message ?? 'Hoàn tất'), 'ok');
+          }
+        }
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Lỗi chạy so sánh thuật toán');
+      const msg = err instanceof Error ? err.message : 'Lỗi chạy so sánh thuật toán';
+      setErrorMsg(msg);
+      pushLog(msg, 'err');
     } finally {
       setIsRunning(false);
+      setCurrentStatus('');
     }
   };
 
@@ -528,6 +591,8 @@ export const ComparePanel: React.FC<ComparePanelProps> = ({
           </div>
         </form>
       </section>
+
+      <LiveLogPanel isRunning={isRunning} currentStatus={currentStatus} logs={logs} />
 
       {errorMsg && <div className="error-banner">{errorMsg}</div>}
 

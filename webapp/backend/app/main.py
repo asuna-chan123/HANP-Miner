@@ -1,17 +1,30 @@
 from __future__ import annotations
 
+import io
+import json
+import re
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from .hanp_runner import (
     DEFAULT_BENCHMARK_CSV,
+    TNOSP_BENCHMARK_CSV,
+    build_stability_excel,
     ensure_miner_binary,
+    iter_compare_events,
+    iter_stability_events,
+    iter_verify_events,
     list_algorithms,
     list_sample_datasets,
     parse_benchmark_csv,
     run_algorithm_comparison,
     run_mining,
+    run_paper_ex5_verification,
+    run_stability_benchmark,
     run_trace,
+    run_verification,
     save_uploaded_dataset,
 )
 from .schemas import (
@@ -22,8 +35,12 @@ from .schemas import (
     DatasetInfo,
     MineRequest,
     MineResponse,
+    StabilityRequest,
+    StabilityResponse,
     TraceRequest,
     TraceResponse,
+    VerifyRequest,
+    VerifyResponse,
 )
 
 app = FastAPI(
@@ -94,9 +111,17 @@ def trace_pattern(req: TraceRequest) -> TraceResponse:
 @app.get("/api/benchmark/default", response_model=BenchmarkSummaryResponse)
 def get_default_benchmark() -> BenchmarkSummaryResponse:
     if not DEFAULT_BENCHMARK_CSV.exists():
-        raise HTTPException(status_code=404, detail=f"Default CSV not found: {DEFAULT_BENCHMARK_CSV}")
+        raise HTTPException(status_code=404, detail=f"HANP minau benchmark CSV not found: {DEFAULT_BENCHMARK_CSV}")
     text = DEFAULT_BENCHMARK_CSV.read_text(encoding="utf-8-sig", errors="replace")
     return parse_benchmark_csv(text, DEFAULT_BENCHMARK_CSV.name)
+
+
+@app.get("/api/benchmark/tnosp", response_model=BenchmarkSummaryResponse)
+def get_tnosp_benchmark() -> BenchmarkSummaryResponse:
+    if not TNOSP_BENCHMARK_CSV.exists():
+        raise HTTPException(status_code=404, detail=f"TNOSP CSV not found: {TNOSP_BENCHMARK_CSV}")
+    text = TNOSP_BENCHMARK_CSV.read_text(encoding="utf-8-sig", errors="replace")
+    return parse_benchmark_csv(text, TNOSP_BENCHMARK_CSV.name)
 
 
 @app.post("/api/benchmark/upload", response_model=BenchmarkSummaryResponse)
@@ -122,3 +147,78 @@ def compare_algorithms(req: CompareRequest) -> CompareResponse:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _ndjson_stream(gen):
+    try:
+        for ev in gen:
+            yield json.dumps(ev, ensure_ascii=False) + "\n"
+    except Exception as exc:
+        yield json.dumps({"type": "error", "message": str(exc)}, ensure_ascii=False) + "\n"
+
+
+@app.post("/api/compare/stream")
+def compare_algorithms_stream(req: CompareRequest) -> StreamingResponse:
+    return StreamingResponse(
+        _ndjson_stream(iter_compare_events(req)),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/verify", response_model=VerifyResponse)
+def verify_correctness(req: VerifyRequest) -> VerifyResponse:
+    try:
+        return run_verification(req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/verify/stream")
+def verify_correctness_stream(req: VerifyRequest) -> StreamingResponse:
+    return StreamingResponse(
+        _ndjson_stream(iter_verify_events(req)),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/verify/paper-ex5", response_model=VerifyResponse)
+def verify_paper_ex5() -> VerifyResponse:
+    try:
+        return run_paper_ex5_verification()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/stability", response_model=StabilityResponse)
+def run_stability(req: StabilityRequest) -> StabilityResponse:
+    try:
+        return run_stability_benchmark(req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/stability/stream")
+def run_stability_stream(req: StabilityRequest) -> StreamingResponse:
+    return StreamingResponse(
+        _ndjson_stream(iter_stability_events(req)),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/stability/export-xlsx")
+def export_stability_xlsx(res: StabilityResponse) -> StreamingResponse:
+    xlsx_bytes = build_stability_excel(res)
+    safe_ds = re.sub(r"[^A-Za-z0-9._-]+", "_", res.dataset.name)
+    filename = f"hanp_stability_{safe_ds}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx_bytes),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

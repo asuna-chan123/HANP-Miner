@@ -34,10 +34,12 @@ export const MiningForm: React.FC<MiningFormProps> = ({
   lastSummary,
   lastConfig,
 }) => {
+  const [thresholdMode, setThresholdMode] = useState<'minau' | 'topk'>('minau');
+  const [minau, setMinau] = useState<number>(2500);
   const [k, setK] = useState<number>(20);
   const [mingap, setMingap] = useState<number>(0);
   const [maxgap, setMaxgap] = useState<number>(3);
-  const [mode, setMode] = useState<RunMode>('dfom_full');
+  const [engineChoice, setEngineChoice] = useState<'hanp_orig' | RunMode>('dfom_full');
   const [utilPreset, setUtilPreset] = useState<'dna' | 'sales' | 'protein' | 'custom'>('dna');
   const [customUtil, setCustomUtil] = useState<string>('a=3,c=6,g=6,t=4');
   const [showWeights, setShowWeights] = useState<boolean>(false);
@@ -83,12 +85,16 @@ export const MiningForm: React.FC<MiningFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDatasetId) return;
+    const isOrig = engineChoice === 'hanp_orig';
     onRunMine({
       dataset_id: selectedDatasetId,
-      k: Math.max(1, Number(k) || 1),
+      threshold_mode: thresholdMode,
+      minau: thresholdMode === 'minau' ? Math.max(0.001, Number(minau) || 1) : null,
+      k: thresholdMode === 'topk' ? Math.max(1, Number(k) || 1) : null,
       mingap: Math.max(0, Number(mingap) || 0),
       maxgap: Math.max(Number(mingap) || 0, Number(maxgap) || 0),
-      mode,
+      mode: isOrig ? 'netgap' : engineChoice,
+      engine: isOrig ? 'hanp_orig' : 'topk_au',
       util: effectiveUtil || 'dna',
     });
   };
@@ -96,10 +102,31 @@ export const MiningForm: React.FC<MiningFormProps> = ({
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">
-          <Database size={16} color="#2563eb" />
-          Cấu hình khai phá Top-K HANP
-        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h2 className="card-title">
+            <Database size={16} color="#2563eb" />
+            Cấu hình khai phá HANP-Miner
+          </h2>
+          <div className="nav-tabs" style={{ padding: 2 }}>
+            <button
+              type="button"
+              className={`nav-tab ${thresholdMode === 'minau' ? 'active' : ''}`}
+              style={{ padding: '4px 10px', fontSize: 12 }}
+              onClick={() => setThresholdMode('minau')}
+            >
+              Theo ngưỡng MinAU (Gốc)
+            </button>
+            <button
+              type="button"
+              className={`nav-tab ${thresholdMode === 'topk' ? 'active' : ''}`}
+              style={{ padding: '4px 10px', fontSize: 12 }}
+              onClick={() => setThresholdMode('topk')}
+            >
+              Theo Top-K (k)
+            </button>
+          </div>
+        </div>
+
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {activeDataset && (
             <span className="badge badge-primary">
@@ -151,18 +178,33 @@ export const MiningForm: React.FC<MiningFormProps> = ({
             </select>
           </div>
 
-          <div>
-            <label className="field-label" htmlFor="k-input">Top-K (k)</label>
-            <input
-              id="k-input"
-              type="number"
-              className="input"
-              min={1}
-              max={5000}
-              value={k}
-              onChange={(e) => setK(Number(e.target.value))}
-            />
-          </div>
+          {thresholdMode === 'minau' ? (
+            <div>
+              <label className="field-label" htmlFor="minau-input">Ngưỡng MinAU</label>
+              <input
+                id="minau-input"
+                type="number"
+                step="any"
+                className="input"
+                min={0.001}
+                value={minau}
+                onChange={(e) => setMinau(Number(e.target.value))}
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="field-label" htmlFor="k-input">Top-K (k)</label>
+              <input
+                id="k-input"
+                type="number"
+                className="input"
+                min={1}
+                max={5000}
+                value={k}
+                onChange={(e) => setK(Number(e.target.value))}
+              />
+            </div>
+          )}
 
           <div>
             <label className="field-label" htmlFor="mingap-input">MinGap</label>
@@ -191,18 +233,19 @@ export const MiningForm: React.FC<MiningFormProps> = ({
           </div>
 
           <div>
-            <label className="field-label" htmlFor="mode-select">Chế độ thuật toán</label>
+            <label className="field-label" htmlFor="mode-select">Thuật toán / Chế độ</label>
             <select
               id="mode-select"
               className="select"
-              value={mode}
-              onChange={(e) => setMode(e.target.value as RunMode)}
+              value={engineChoice}
+              onChange={(e) => setEngineChoice(e.target.value as 'hanp_orig' | RunMode)}
             >
+              <option value="hanp_orig">HANP-Miner.exe (Gốc)</option>
               <option value="dfom_full">dfom_full (Nhanh nhất)</option>
               <option value="dfom_bound">dfom_bound</option>
               <option value="dfom_idx">dfom_idx</option>
               <option value="dfom_seq">dfom_seq</option>
-              <option value="netgap">netgap (Gốc)</option>
+              <option value="netgap">netgap (Nettree)</option>
             </select>
           </div>
 
@@ -278,8 +321,16 @@ export const MiningForm: React.FC<MiningFormProps> = ({
       {lastSummary && lastConfig && (
         <div className="metrics-strip">
           <div className="metric-chip">
-            <span>Mode</span>
+            <span>Chế độ</span>
             <strong>{lastSummary.mode}</strong>
+          </div>
+          <div className="metric-chip">
+            <span>{lastConfig.threshold_mode === 'minau' ? 'MinAU' : 'Top-K'}</span>
+            <strong>
+              {lastConfig.threshold_mode === 'minau'
+                ? (lastConfig.minau ?? lastSummary.tau).toLocaleString()
+                : `k=${lastConfig.k}`}
+            </strong>
           </div>
           <div className="metric-chip">
             <span>Gap</span>
@@ -288,6 +339,10 @@ export const MiningForm: React.FC<MiningFormProps> = ({
           <div className="metric-chip">
             <span>Ngưỡng τ</span>
             <strong>{lastSummary.tau.toFixed(3)}</strong>
+          </div>
+          <div className="metric-chip">
+            <span>Số mẫu</span>
+            <strong>{lastSummary.returned}</strong>
           </div>
           <div className="metric-chip">
             <span>Thời gian</span>
@@ -300,12 +355,6 @@ export const MiningForm: React.FC<MiningFormProps> = ({
           <div className="metric-chip">
             <span>Ứng viên</span>
             <strong>{lastSummary.cands.toLocaleString()}</strong>
-          </div>
-          <div className="metric-chip">
-            <span>Cắt tỉa (Global / Seq / Early)</span>
-            <strong>
-              {lastSummary.pruned_global} / {lastSummary.pruned_seq} / {lastSummary.early_stops}
-            </strong>
           </div>
         </div>
       )}

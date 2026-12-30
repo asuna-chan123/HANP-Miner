@@ -8,7 +8,7 @@ interface NettreeViewProps {
   maxNodes: number;
   onChangeMaxNodes: (n: number) => void;
   onSelectOccurrence: (occIndex: number) => void;
-  onFocusOccurrenceInGraph: (focusPos: number) => void;
+  onFocusOccurrenceInGraph: (occIndex: number, focusPos: number) => void;
 }
 
 export function downloadSvgElement(svgEl: SVGSVGElement | null, filenameBase: string, asPng: boolean) {
@@ -194,7 +194,7 @@ export const NettreeView: React.FC<NettreeViewProps> = ({
             value={maxNodes}
             onChange={(e) => onChangeMaxNodes(Number(e.target.value))}
           >
-            {[100, 200, 300, 500, 800].map((n) => (
+            {[20, 50, 100, 200, 300, 500, 800].map((n) => (
               <option key={n} value={n}>{n} nút</option>
             ))}
           </select>
@@ -260,7 +260,7 @@ export const NettreeView: React.FC<NettreeViewProps> = ({
                 const mid = Math.floor(
                   (activeOcc.positions[0] + activeOcc.positions[activeOcc.positions.length - 1]) / 2
                 );
-                onFocusOccurrenceInGraph(mid);
+                onFocusOccurrenceInGraph(activeOcc.occ_index, mid);
               }}
             >
               <Crosshair size={14} /> Lấy cửa sổ Nettree quanh lần #{activeOcc.occ_index + 1}

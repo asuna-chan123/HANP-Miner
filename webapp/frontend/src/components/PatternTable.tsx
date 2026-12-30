@@ -75,7 +75,11 @@ export const PatternTable: React.FC<PatternTableProps> = ({
     const a = document.createElement('a');
     a.href = url;
     const dsName = config?.dataset_id?.replace(/[^a-zA-Z0-9._-]/g, '_') ?? 'dataset';
-    a.download = `hanp_topk_${dsName}_k${config?.k ?? filtered.length}.csv`;
+    const paramTag =
+      config?.threshold_mode === 'minau'
+        ? `minau${config.minau ?? ''}`
+        : `k${config?.k ?? filtered.length}`;
+    a.download = `hanp_${dsName}_${paramTag}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -85,7 +89,7 @@ export const PatternTable: React.FC<PatternTableProps> = ({
       <div className="card-header">
         <h2 className="card-title">
           <Trophy size={16} color="#d97706" />
-          Bảng kết quả Top-K
+          {config?.threshold_mode === 'minau' ? 'Bảng kết quả HANP (MinAU)' : 'Bảng kết quả Top-K'}
           <span className="badge badge-primary">
             {filtered.length} / {patterns.length}
           </span>
@@ -181,7 +185,11 @@ export const PatternTable: React.FC<PatternTableProps> = ({
       <div className="table-scroll">
         {patterns.length === 0 ? (
           <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-soft)', fontSize: 13 }}>
-            Chọn dữ liệu và nhấn <strong>Chạy HANP-Miner</strong> để xem bảng Top-K.
+            {config
+              ? `Không có motif nào đạt ngưỡng ${
+                  config.threshold_mode === 'minau' ? `minau = ${config.minau}` : `k = ${config.k}`
+                }.`
+              : <>Chọn dữ liệu và nhấn <strong>Chạy HANP-Miner</strong> để xem kết quả.</>}
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-soft)', fontSize: 13 }}>

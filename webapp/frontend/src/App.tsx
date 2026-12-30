@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Cpu, Gauge } from 'lucide-react';
+import { Activity, BarChart3, Cpu, Gauge, ShieldCheck } from 'lucide-react';
 import {
   getDatasets,
   getHealth,
@@ -18,9 +18,11 @@ import { MiningForm } from './components/MiningForm';
 import { NettreeView } from './components/NettreeView';
 import { PatternTable } from './components/PatternTable';
 import { SequenceViewer } from './components/SequenceViewer';
+import { StabilityPanel } from './components/StabilityPanel';
+import { VerifyPanel } from './components/VerifyPanel';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'mining' | 'compare' | 'benchmark'>('mining');
+  const [activeTab, setActiveTab] = useState<'mining' | 'verify' | 'compare' | 'stability' | 'benchmark'>('mining');
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>('');
@@ -79,7 +81,8 @@ export const App: React.FC = () => {
     reqContext: MineRequest,
     seqIndex: number,
     nodeLimit: number,
-    focusPos: number
+    focusPos: number,
+    focusOcc: number
   ) => {
     setIsTracing(true);
     setErrorMsg(null);
@@ -93,9 +96,12 @@ export const App: React.FC = () => {
         seq_index: seqIndex,
         max_nodes: nodeLimit,
         focus_pos: focusPos,
+        focus_occ: focusOcc,
       });
       setTraceResult(tr);
-      if (focusPos < 0) {
+      if (focusOcc >= 0) {
+        setSelectedOccIndex(focusOcc);
+      } else if (focusPos < 0) {
         setSelectedOccIndex(tr.occurrences.length > 0 ? tr.occurrences[0].occ_index : null);
       }
     } catch (e) {
@@ -116,7 +122,7 @@ export const App: React.FC = () => {
         // Prefer first pattern of length >= 2 if available so Nettree edges are immediately visible
         const preferred = res.patterns.find((p) => p.length >= 2) ?? res.patterns[0];
         setSelectedMotif(preferred.motif);
-        await fetchTrace(preferred.motif, req, -1, maxNodes, -1);
+        await fetchTrace(preferred.motif, req, -1, maxNodes, -1, -1);
       } else {
         setSelectedMotif(null);
         setTraceResult(null);
@@ -132,23 +138,30 @@ export const App: React.FC = () => {
   const handleSelectMotif = async (pattern: PatternResult) => {
     setSelectedMotif(pattern.motif);
     if (!lastMineReq) return;
-    await fetchTrace(pattern.motif, lastMineReq, -1, maxNodes, -1);
+    await fetchTrace(pattern.motif, lastMineReq, -1, maxNodes, -1, -1);
   };
 
   const handleSelectSeqIndex = async (seqIndex: number) => {
     if (!selectedMotif || !lastMineReq) return;
-    await fetchTrace(selectedMotif, lastMineReq, seqIndex, maxNodes, -1);
+    await fetchTrace(selectedMotif, lastMineReq, seqIndex, maxNodes, -1, -1);
   };
 
   const handleChangeMaxNodes = async (newMax: number) => {
     setMaxNodes(newMax);
     if (!selectedMotif || !lastMineReq || !traceResult) return;
-    await fetchTrace(selectedMotif, lastMineReq, traceResult.seq_index, newMax, traceResult.focus_pos);
+    await fetchTrace(
+      selectedMotif,
+      lastMineReq,
+      traceResult.seq_index,
+      newMax,
+      traceResult.focus_pos,
+      traceResult.focus_occ
+    );
   };
 
-  const handleFocusOccurrenceInGraph = async (focusPos: number) => {
+  const handleFocusOccurrenceInGraph = async (occIndex: number, focusPos: number) => {
     if (!selectedMotif || !lastMineReq || !traceResult) return;
-    await fetchTrace(selectedMotif, lastMineReq, traceResult.seq_index, maxNodes, focusPos);
+    await fetchTrace(selectedMotif, lastMineReq, traceResult.seq_index, maxNodes, focusPos, occIndex);
   };
 
   return (
@@ -162,7 +175,7 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        <nav className="nav-tabs">
+        <nav className="nav-tabs" style={{ flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`nav-tab ${activeTab === 'mining' ? 'active' : ''}`}
@@ -170,6 +183,14 @@ export const App: React.FC = () => {
           >
             <Cpu size={15} />
             Khai phá & Nettree
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'verify' ? 'active' : ''}`}
+            onClick={() => setActiveTab('verify')}
+          >
+            <ShieldCheck size={15} />
+            Kiểm chứng gốc
           </button>
           <button
             type="button"
@@ -181,11 +202,19 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            className={`nav-tab ${activeTab === 'stability' ? 'active' : ''}`}
+            onClick={() => setActiveTab('stability')}
+          >
+            <Activity size={15} />
+            Độ ổn định & Excel
+          </button>
+          <button
+            type="button"
             className={`nav-tab ${activeTab === 'benchmark' ? 'active' : ''}`}
             onClick={() => setActiveTab('benchmark')}
           >
             <BarChart3 size={15} />
-            Benchmark & Biểu đồ
+            Benchmark CSV
           </button>
         </nav>
 
@@ -251,8 +280,20 @@ export const App: React.FC = () => {
               </div>
             </div>
           </>
+        ) : activeTab === 'verify' ? (
+          <VerifyPanel
+            datasets={datasets}
+            selectedDatasetId={selectedDatasetId}
+            onSelectDataset={setSelectedDatasetId}
+          />
         ) : activeTab === 'compare' ? (
           <ComparePanel
+            datasets={datasets}
+            selectedDatasetId={selectedDatasetId}
+            onSelectDataset={setSelectedDatasetId}
+          />
+        ) : activeTab === 'stability' ? (
+          <StabilityPanel
             datasets={datasets}
             selectedDatasetId={selectedDatasetId}
             onSelectDataset={setSelectedDatasetId}

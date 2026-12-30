@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import {
   getDefaultBenchmark,
+  getTnospBenchmark,
   uploadBenchmarkCsv,
   type BenchmarkRow,
   type BenchmarkSummaryResponse,
@@ -12,20 +13,22 @@ interface StatGroup {
   configKey: string;
   dataset: string;
   gap: string;
-  k: number;
+  paramLabel: string;
   mode: string;
   n: number;
   timeMedian: number;
   timeQ1: number;
   timeQ3: number;
   timeIqr: number;
-  ramMedian: number;
-  ramQ1: number;
-  ramQ3: number;
-  ramIqr: number;
+  ramN: number;
+  ramMedian: number | null;
+  ramQ1: number | null;
+  ramQ3: number | null;
+  ramIqr: number | null;
 }
 
 const MODE_COLORS: Record<string, string> = {
+  hanp_orig: '#991b1b',
   netgap: '#dc2626',
   dfom_seq: '#d97706',
   dfom_idx: '#2563eb',
@@ -65,6 +68,7 @@ interface ChartProps {
   metric: 'time' | 'ram';
   useLogScale: boolean;
   filePrefix: string;
+  emptyReason?: string;
 }
 
 const GroupedMetricChart: React.FC<ChartProps> = ({
@@ -76,55 +80,64 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
   metric,
   useLogScale,
   filePrefix,
+  emptyReason,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
+  const validGroups = useMemo(
+    () =>
+      metric === 'ram'
+        ? groups.filter((g) => g.ramN > 0 && g.ramMedian !== null)
+        : groups,
+    [groups, metric]
+  );
+
   const configKeys = useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    for (const g of groups) {
+    for (const g of validGroups) {
       if (!seen.has(g.configKey)) {
         seen.add(g.configKey);
         list.push(g.configKey);
       }
     }
     return list;
-  }, [groups]);
+  }, [validGroups]);
 
   const groupLookup = useMemo(() => {
     const map = new Map<string, StatGroup>();
-    for (const g of groups) {
+    for (const g of validGroups) {
       map.set(`${g.configKey}__${g.mode}`, g);
     }
     return map;
-  }, [groups]);
+  }, [validGroups]);
 
   const maxVal = useMemo(() => {
     let m = 0;
-    for (const g of groups) {
-      const hi = metric === 'time' ? g.timeQ3 : g.ramQ3;
+    for (const g of validGroups) {
+      const hi = metric === 'time' ? g.timeQ3 : (g.ramQ3 ?? 0);
       if (hi > m) m = hi;
     }
     return m > 0 ? m : 1;
-  }, [groups, metric]);
+  }, [validGroups, metric]);
 
   const minVal = useMemo(() => {
     if (!useLogScale) return 0;
     let m = Infinity;
-    for (const g of groups) {
-      const lo = metric === 'time' ? g.timeQ1 : g.ramQ1;
+    for (const g of validGroups) {
+      const lo = metric === 'time' ? g.timeQ1 : (g.ramQ1 ?? 0);
       if (lo > 0 && lo < m) m = lo;
     }
     return Number.isFinite(m) ? Math.max(0.1, m * 0.5) : 0.1;
-  }, [groups, metric, useLogScale]);
+  }, [validGroups, metric, useLogScale]);
 
   const padLeft = 72;
   const padRight = 24;
   const padTop = 58;
-  const padBottom = 92;
+  const padBottom = 96;
   const chartH = 260;
-  const groupWidth = Math.max(58, modes.length * 16 + 24);
+  const groupWidth = Math.max(64, modes.length * 16 + 24);
   const chartW = Math.max(760 - padLeft - padRight, configKeys.length * groupWidth);
   const svgW = padLeft + chartW + padRight;
   const svgH = padTop + chartH + padBottom;
@@ -189,7 +202,7 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
       <div className="card-body">
         {configKeys.length === 0 ? (
           <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-soft)', fontSize: 13 }}>
-            Không có dữ liệu khớp bộ lọc hiện tại.
+            {emptyReason ?? 'Không có dữ liệu khớp bộ lọc hiện tại.'}
           </div>
         ) : (
           <>
@@ -199,14 +212,12 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                 viewBox={`0 0 ${svgW} ${svgH}`}
                 style={{ width: '100%', minWidth: Math.min(svgW, 740), height: 'auto', display: 'block' }}
               >
-                {/* Title inside exported SVG */}
                 <text x={padLeft} y={22} fontSize={14} fontWeight={700} fill="#0f172a">
                   {title} ({unit})
                 </text>
 
-                {/* Legend */}
                 {modes.map((m, idx) => {
-                  const lx = padLeft + idx * 116;
+                  const lx = padLeft + idx * 114;
                   return (
                     <g key={m} transform={`translate(${lx}, 34)`}>
                       <rect width={11} height={11} rx={2} fill={modeColor(m, idx)} />
@@ -217,7 +228,6 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                   );
                 })}
 
-                {/* Gridlines & Y axis */}
                 {ticks.map((tv, i) => {
                   const y = yPos(tv);
                   return (
@@ -232,7 +242,6 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                 <line x1={padLeft} y1={padTop} x2={padLeft} y2={padTop + chartH} stroke="#94a3b8" />
                 <line x1={padLeft} y1={padTop + chartH} x2={padLeft + chartW} y2={padTop + chartH} stroke="#94a3b8" />
 
-                {/* Y axis label */}
                 <text
                   x={18}
                   y={padTop + chartH / 2}
@@ -245,7 +254,6 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                   {metric === 'time' ? `Runtime (${unit})` : `Peak RAM (${unit})`}
                 </text>
 
-                {/* Bars + IQR whiskers */}
                 {configKeys.map((ck, cIdx) => {
                   const gx = padLeft + cIdx * groupWidth + 10;
                   const usableW = groupWidth - 20;
@@ -261,6 +269,8 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                         const med = metric === 'time' ? stat.timeMedian : stat.ramMedian;
                         const q1 = metric === 'time' ? stat.timeQ1 : stat.ramQ1;
                         const q3 = metric === 'time' ? stat.timeQ3 : stat.ramQ3;
+                        const count = metric === 'time' ? stat.n : stat.ramN;
+                        if (med === null || q1 === null || q3 === null) return null;
                         const bx = offsetX + mIdx * (barW + 2);
                         const by = yPos(med);
                         const baseY = padTop + chartH;
@@ -284,8 +294,7 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                               fill={color}
                               fillOpacity={hoveredKey === key ? 1 : 0.86}
                             />
-                            {/* IQR whisker when repeated runs exist */}
-                            {stat.n > 1 && (
+                            {count > 1 && (
                               <g stroke="#0f172a" strokeWidth={1.3}>
                                 <line x1={bx + barW / 2} y1={yPos(q3)} x2={bx + barW / 2} y2={yPos(q1)} />
                                 <line x1={bx + 2} y1={yPos(q3)} x2={bx + barW - 2} y2={yPos(q3)} />
@@ -296,7 +305,6 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
                         );
                       })}
 
-                      {/* X tick label */}
                       <text
                         x={gx + usableW / 2}
                         y={padTop + chartH + 14}
@@ -317,10 +325,10 @@ const GroupedMetricChart: React.FC<ChartProps> = ({
             <div style={{ marginTop: 8, minHeight: 22, fontSize: 12, color: 'var(--text-muted)' }}>
               {hovered ? (
                 <span className="mono">
-                  <strong>{hovered.configKey}</strong> · mode=<strong>{hovered.mode}</strong> (n={hovered.n}):{' '}
+                  <strong>{hovered.configKey}</strong> · mode=<strong>{hovered.mode}</strong> (n={metric === 'time' ? hovered.n : hovered.ramN}):{' '}
                   {metric === 'time'
                     ? `Median=${hovered.timeMedian.toFixed(3)} ms, Q1–Q3=[${hovered.timeQ1.toFixed(3)}, ${hovered.timeQ3.toFixed(3)}], IQR=${hovered.timeIqr.toFixed(3)} ms`
-                    : `Median=${hovered.ramMedian.toFixed(3)} MB, Q1–Q3=[${hovered.ramQ1.toFixed(3)}, ${hovered.ramQ3.toFixed(3)}], IQR=${hovered.ramIqr.toFixed(3)} MB`}
+                    : `Median=${hovered.ramMedian!.toFixed(3)} MB, Q1–Q3=[${hovered.ramQ1!.toFixed(3)}, ${hovered.ramQ3!.toFixed(3)}], IQR=${hovered.ramIqr!.toFixed(3)} MB`}
                 </span>
               ) : (
                 <span>Di chuột lên cột để xem chi tiết trung vị (Median) và khoảng tứ phân vị (Q1–Q3 / IQR).</span>
@@ -340,7 +348,7 @@ export const BenchmarkPanel: React.FC = () => {
 
   const [selectedDatasets, setSelectedDatasets] = useState<string[]>([]);
   const [selectedGaps, setSelectedGaps] = useState<string[]>([]);
-  const [selectedKs, setSelectedKs] = useState<number[]>([]);
+  const [selectedParams, setSelectedParams] = useState<string[]>([]);
   const [selectedModes, setSelectedModes] = useState<string[]>([]);
   const [useLogScale, setUseLogScale] = useState<boolean>(true);
   const csvInputRef = useRef<HTMLInputElement | null>(null);
@@ -349,7 +357,7 @@ export const BenchmarkPanel: React.FC = () => {
     setData(res);
     setSelectedDatasets(res.datasets);
     setSelectedGaps(res.gaps);
-    setSelectedKs(res.ks);
+    setSelectedParams(res.params);
     setSelectedModes(res.modes);
     setError(null);
   };
@@ -360,7 +368,19 @@ export const BenchmarkPanel: React.FC = () => {
       const res = await getDefaultBenchmark();
       applyData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được CSV mặc định');
+      setError(e instanceof Error ? e.message : 'Không tải được CSV HANP-Miner mặc định');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadTnosp = async () => {
+    setLoading(true);
+    try {
+      const res = await getTnospBenchmark();
+      applyData(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được CSV TNOSP');
     } finally {
       setLoading(false);
     }
@@ -391,15 +411,15 @@ export const BenchmarkPanel: React.FC = () => {
       (r) =>
         selectedDatasets.includes(r.dataset) &&
         selectedGaps.includes(r.gap) &&
-        selectedKs.includes(r.k) &&
+        selectedParams.includes(r.param_label) &&
         selectedModes.includes(r.mode)
     );
-  }, [data, selectedDatasets, selectedGaps, selectedKs, selectedModes]);
+  }, [data, selectedDatasets, selectedGaps, selectedParams, selectedModes]);
 
   const statGroups = useMemo(() => {
     const map = new Map<string, BenchmarkRow[]>();
     for (const r of filteredRows) {
-      const configKey = `${r.dataset} ${r.gap} k=${r.k}`;
+      const configKey = `${r.dataset} ${r.gap} ${r.param_label}`;
       const fullKey = `${configKey}__${r.mode}`;
       const arr = map.get(fullKey) ?? [];
       arr.push(r);
@@ -410,22 +430,24 @@ export const BenchmarkPanel: React.FC = () => {
     for (const [, rows] of map) {
       const first = rows[0];
       const tStat = summarizeMetric(rows.map((x) => x.total_ms));
-      const rStat = summarizeMetric(rows.map((x) => x.peak_ram_mb));
+      const validRamVals = rows.map((x) => x.peak_ram_mb).filter((v): v is number => v !== null);
+      const rStat = validRamVals.length > 0 ? summarizeMetric(validRamVals) : null;
       out.push({
-        configKey: `${first.dataset} ${first.gap} k=${first.k}`,
+        configKey: `${first.dataset} ${first.gap} ${first.param_label}`,
         dataset: first.dataset,
         gap: first.gap,
-        k: first.k,
+        paramLabel: first.param_label,
         mode: first.mode,
         n: rows.length,
         timeMedian: tStat.median,
         timeQ1: tStat.q1,
         timeQ3: tStat.q3,
         timeIqr: tStat.iqr,
-        ramMedian: rStat.median,
-        ramQ1: rStat.q1,
-        ramQ3: rStat.q3,
-        ramIqr: rStat.iqr,
+        ramN: validRamVals.length,
+        ramMedian: rStat ? rStat.median : null,
+        ramQ1: rStat ? rStat.q1 : null,
+        ramQ3: rStat ? rStat.q3 : null,
+        ramIqr: rStat ? rStat.iqr : null,
       });
     }
     return out;
@@ -440,17 +462,21 @@ export const BenchmarkPanel: React.FC = () => {
   const exportAggregatedCsv = () => {
     if (statGroups.length === 0) return;
     const header = [
-      'Dataset', 'Gap', 'K', 'Mode', 'Runs',
+      'Dataset', 'Gap', 'Param', 'Mode', 'Runs',
       'TimeMedianMs', 'TimeQ1Ms', 'TimeQ3Ms', 'TimeIQRMs',
-      'RamMedianMB', 'RamQ1MB', 'RamQ3MB', 'RamIQRMB',
+      'RamRuns', 'RamMedianMB', 'RamQ1MB', 'RamQ3MB', 'RamIQRMB',
     ];
     const lines = [
       header.join(','),
       ...statGroups.map((g) =>
         [
-          g.dataset, `"${g.gap}"`, g.k, g.mode, g.n,
+          g.dataset, `"${g.gap}"`, `"${g.paramLabel}"`, g.mode, g.n,
           g.timeMedian.toFixed(3), g.timeQ1.toFixed(3), g.timeQ3.toFixed(3), g.timeIqr.toFixed(3),
-          g.ramMedian.toFixed(3), g.ramQ1.toFixed(3), g.ramQ3.toFixed(3), g.ramIqr.toFixed(3),
+          g.ramN,
+          g.ramMedian !== null ? g.ramMedian.toFixed(3) : '',
+          g.ramQ1 !== null ? g.ramQ1.toFixed(3) : '',
+          g.ramQ3 !== null ? g.ramQ3.toFixed(3) : '',
+          g.ramIqr !== null ? g.ramIqr.toFixed(3) : '',
         ].join(',')
       ),
     ];
@@ -496,7 +522,10 @@ export const BenchmarkPanel: React.FC = () => {
               Thang Log10 (Runtime)
             </label>
             <button type="button" className="btn btn-sm" onClick={loadDefault} disabled={loading}>
-              <FileSpreadsheet size={14} /> Nạp CSV mặc định
+              <FileSpreadsheet size={14} /> CSV HANP (minau)
+            </button>
+            <button type="button" className="btn btn-sm" onClick={loadTnosp} disabled={loading}>
+              <FileSpreadsheet size={14} /> CSV TNOSP (k)
             </button>
             <input
               ref={csvInputRef}
@@ -514,6 +543,23 @@ export const BenchmarkPanel: React.FC = () => {
         {error && (
           <div style={{ padding: 12 }}>
             <div className="error-banner">{error}</div>
+          </div>
+        )}
+
+        {data && data.missing_ram_rows > 0 && (
+          <div style={{ padding: '10px 16px 0' }}>
+            <div
+              style={{
+                background: 'var(--amber-soft)',
+                border: '1px solid #fde68a',
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontSize: 12,
+                color: '#92400e',
+              }}
+            >
+              <strong>Lưu ý dữ liệu thiếu:</strong> Có {data.missing_ram_rows}/{data.rows.length} dòng thiếu số đo RAM (cột PeakRamMB trống hoặc không tồn tại). Các dòng này được giữ giá trị trống (<code>null</code>) và không bị gán thành <code>0 MB</code> giả.
+            </div>
           </div>
         )}
 
@@ -561,19 +607,19 @@ export const BenchmarkPanel: React.FC = () => {
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span className="field-label" style={{ margin: 0 }}>Top-K (k)</span>
-                <button type="button" className="btn btn-sm" style={{ padding: '1px 6px', fontSize: 11 }} onClick={() => setSelectedKs(data.ks)}>Tất cả</button>
+                <span className="field-label" style={{ margin: 0 }}>Tham số (MinAU / K)</span>
+                <button type="button" className="btn btn-sm" style={{ padding: '1px 6px', fontSize: 11 }} onClick={() => setSelectedParams(data.params)}>Tất cả</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {data.ks.map((kVal) => (
-                  <label key={kVal} className="badge mono" style={{ cursor: 'pointer', background: selectedKs.includes(kVal) ? 'var(--primary-soft)' : undefined }}>
+                {data.params.map((pVal) => (
+                  <label key={pVal} className="badge mono" style={{ cursor: 'pointer', background: selectedParams.includes(pVal) ? 'var(--primary-soft)' : undefined }}>
                     <input
                       type="checkbox"
-                      checked={selectedKs.includes(kVal)}
-                      onChange={() => toggleItem(selectedKs, kVal, setSelectedKs)}
+                      checked={selectedParams.includes(pVal)}
+                      onChange={() => toggleItem(selectedParams, pVal, setSelectedParams)}
                       style={{ marginRight: 4 }}
                     />
-                    k={kVal}
+                    {pVal}
                   </label>
                 ))}
               </div>
@@ -630,6 +676,7 @@ export const BenchmarkPanel: React.FC = () => {
         metric="ram"
         useLogScale={false}
         filePrefix="hanp_peak_ram_chart"
+        emptyReason="CSV hiện tại không có số đo RAM hợp lệ (thiếu cột PeakRamMB hoặc giá trị trống) — không vẽ 0 MB giả."
       />
 
       <section className="card">
@@ -645,7 +692,7 @@ export const BenchmarkPanel: React.FC = () => {
               <tr>
                 <th>Dataset</th>
                 <th>Gap</th>
-                <th>K</th>
+                <th>Tham số</th>
                 <th>Mode</th>
                 <th style={{ textAlign: 'right' }}>Lần chạy (n)</th>
                 <th style={{ textAlign: 'right' }}>Thời gian Median (ms)</th>
@@ -659,16 +706,20 @@ export const BenchmarkPanel: React.FC = () => {
                 <tr key={`${g.configKey}-${g.mode}-${idx}`}>
                   <td>{g.dataset}</td>
                   <td className="mono">{g.gap}</td>
-                  <td className="mono">{g.k}</td>
+                  <td className="mono">{g.paramLabel}</td>
                   <td className="mono" style={{ fontWeight: 700, color: modeColor(g.mode, idx) }}>{g.mode}</td>
                   <td className="mono" style={{ textAlign: 'right' }}>{g.n}</td>
                   <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>{g.timeMedian.toFixed(3)}</td>
                   <td className="mono" style={{ textAlign: 'right', color: 'var(--text-soft)' }}>
                     {g.n >= 2 ? `${g.timeIqr.toFixed(3)} [${g.timeQ1.toFixed(2)}–${g.timeQ3.toFixed(2)}]` : '—'}
                   </td>
-                  <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>{g.ramMedian.toFixed(3)}</td>
+                  <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                    {g.ramMedian !== null ? g.ramMedian.toFixed(3) : <span style={{ color: 'var(--text-soft)' }}>— (thiếu)</span>}
+                  </td>
                   <td className="mono" style={{ textAlign: 'right', color: 'var(--text-soft)' }}>
-                    {g.n >= 2 ? `${g.ramIqr.toFixed(3)} [${g.ramQ1.toFixed(2)}–${g.ramQ3.toFixed(2)}]` : '—'}
+                    {g.ramN >= 2 && g.ramIqr !== null && g.ramQ1 !== null && g.ramQ3 !== null
+                      ? `${g.ramIqr.toFixed(3)} [${g.ramQ1.toFixed(2)}–${g.ramQ3.toFixed(2)}]`
+                      : '—'}
                   </td>
                 </tr>
               ))}

@@ -170,7 +170,10 @@ string trace_pattern = "";
 int trace_seq = -1;
 int trace_max_nodes = 300;
 int trace_focus_pos = -1;
+int trace_focus_occ = -1;
 int trace_max_occ = 2000;
+bool use_minau_mode = false;
+double minau_threshold = 0.0;
 string util_spec = "dna";
 
 // Utility table & active max utility in current database
@@ -188,8 +191,9 @@ vector<vector<vector<int>>> pos_idx;
 vector<int> last_pos;
 vector<int> pat_ids;
 
-// Top-k heap
+// Top-k heap & minau results
 priority_queue<TopKItem, vector<TopKItem>, WorseOnTop> topk_heap;
+vector<TopKItem> minau_results;
 Metrics metrics;
 
 inline void set_char_util(char c, double v, bool case_insensitive) {
@@ -279,6 +283,7 @@ void init_utility(const string &spec) {
 }
 
 inline double get_tau() {
+    if (use_minau_mode) return minau_threshold;
     if ((int)topk_heap.size() < top_k) return 0.0;
     return topk_heap.top().avg_util;
 }
@@ -287,6 +292,9 @@ inline double get_tau() {
 // `supp_ub` (or exact support) can reach or generate descendants reaching `tau`.
 inline bool can_reach_tau(long long supp_ub, double tau) {
     if (supp_ub <= 0) return false;
+    if (use_minau_mode) {
+        return ((double)supp_ub * max_util + PRUNE_EPS) >= tau;
+    }
     if ((int)topk_heap.size() < top_k) return true;
     return ((double)supp_ub * max_util + PRUNE_EPS) >= tau;
 }
@@ -294,6 +302,12 @@ inline bool can_reach_tau(long long supp_ub, double tau) {
 inline void update_topk(const string &pattern, int supp, double util_sum) {
     if (supp <= 0) return;
     double au = quantize_au(supp, util_sum, (int)pattern.size());
+    if (use_minau_mode) {
+        if (au + PRUNE_EPS >= minau_threshold) {
+            minau_results.push_back(TopKItem{pattern, supp, au});
+        }
+        return;
+    }
     TopKItem item{pattern, supp, au};
     if ((int)topk_heap.size() < top_k) {
         topk_heap.push(move(item));
@@ -1190,7 +1204,35 @@ void run_trace_mode(const char *filename) {
     }
 
     if (truncated) {
-        if (trace_focus_pos >= 0) {
+        int kept_count = 0;
+        bool has_focus_occ = (trace_focus_occ >= 0 && trace_focus_occ < (int)occurrences.size());
+        if (has_focus_occ) {
+            const auto &focc = occurrences[trace_focus_occ];
+            for (int lv = 0; lv < (int)focc.node_indices.size(); lv++) {
+                int idx = focc.node_indices[lv];
+                if (!keep_node[lv][idx] && kept_count < trace_max_nodes) {
+                    keep_node[lv][idx] = true;
+                    kept_count++;
+                }
+            }
+            const vector<int> &fpositions = focc.positions;
+            auto min_dist_to_occ = [&fpositions](int pos) {
+                int best = INT_MAX;
+                for (int fp : fpositions) {
+                    int d = abs(pos - fp);
+                    if (d < best) best = d;
+                }
+                return best;
+            };
+            sort(all_nodes.begin(), all_nodes.end(), [&](const NodeRef &a, const NodeRef &b) {
+                int da = min_dist_to_occ(a.pos);
+                int db = min_dist_to_occ(b.pos);
+                if (da != db) return da < db;
+                if (a.pos != b.pos) return a.pos < b.pos;
+                if (a.level != b.level) return a.level < b.level;
+                return a.idx < b.idx;
+            });
+        } else if (trace_focus_pos >= 0) {
             sort(all_nodes.begin(), all_nodes.end(), [](const NodeRef &a, const NodeRef &b) {
                 int da = abs(a.pos - trace_focus_pos);
                 int db = abs(b.pos - trace_focus_pos);
@@ -1207,8 +1249,12 @@ void run_trace_mode(const char *filename) {
             });
         }
         int limit = min(trace_max_nodes, total_nodes);
-        for (int i = 0; i < limit; i++) {
-            keep_node[all_nodes[i].level][all_nodes[i].idx] = true;
+        for (const auto &nr : all_nodes) {
+            if (kept_count >= limit) break;
+            if (!keep_node[nr.level][nr.idx]) {
+                keep_node[nr.level][nr.idx] = true;
+                kept_count++;
+            }
         }
     }
 
@@ -1250,7 +1296,8 @@ void run_trace_mode(const char *filename) {
     cout << "    \"maxgap\": " << maxgap << ",\n";
     cout << "    \"seq_index\": " << target_seq << ",\n";
     cout << "    \"max_nodes\": " << trace_max_nodes << ",\n";
-    cout << "    \"focus_pos\": " << trace_focus_pos << "\n";
+    cout << "    \"focus_pos\": " << trace_focus_pos << ",\n";
+    cout << "    \"focus_occ\": " << trace_focus_occ << "\n";
     cout << "  },\n";
     cout << "  \"seq_index\": " << target_seq << ",\n";
     cout << "  \"sequence_length\": " << len_S << ",\n";
@@ -1310,13 +1357,35 @@ void run_trace_mode(const char *filename) {
     }
     cout << "\n  ],\n";
 
-    // occurrences
+    // occurrences: include first trace_max_occ + any occurrence referenced by kept nodes + window around focus_occ
+    vector<bool> include_occ(occurrences.size(), false);
     size_t occ_cap = min((size_t)trace_max_occ, occurrences.size());
+    for (size_t i = 0; i < occ_cap; i++) {
+        include_occ[i] = true;
+    }
+    if (trace_focus_occ >= 0 && trace_focus_occ < (int)occurrences.size()) {
+        int lo = max(0, trace_focus_occ - 50);
+        int hi = min((int)occurrences.size(), trace_focus_occ + 51);
+        for (int i = lo; i < hi; i++) include_occ[i] = true;
+    }
+    for (int lv = 0; lv < m; lv++) {
+        for (int idx = 0; idx < (int)nettree[lv].size(); idx++) {
+            if (!keep_node[lv][idx]) continue;
+            int oid = node_occ_id[lv][idx];
+            if (oid >= 0 && oid < (int)occurrences.size()) {
+                include_occ[oid] = true;
+            }
+        }
+    }
+
     cout << "  \"total_occurrences\": " << occurrences.size() << ",\n";
     cout << "  \"occurrences\": [\n";
-    for (size_t i = 0; i < occ_cap; i++) {
+    bool first_occ = true;
+    for (size_t i = 0; i < occurrences.size(); i++) {
+        if (!include_occ[i]) continue;
         const auto &occ = occurrences[i];
-        if (i > 0) cout << ",\n";
+        if (!first_occ) cout << ",\n";
+        first_occ = false;
         cout << "    {\"occ_index\": " << occ.occ_index << ", \"positions\": [";
         for (size_t j = 0; j < occ.positions.size(); j++) {
             if (j > 0) cout << ", ";
@@ -1393,13 +1462,30 @@ int main(int argc, const char *argv[]) {
                 return 1;
             }
             trace_focus_pos = atoi(argv[++i]);
+        } else if (arg == "--focus-occ") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --focus-occ requires an integer" << endl;
+                return 1;
+            }
+            trace_focus_occ = atoi(argv[++i]);
+        } else if (arg == "--minau") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --minau requires a number" << endl;
+                return 1;
+            }
+            use_minau_mode = true;
+            minau_threshold = stod(argv[++i]);
         } else {
             run_mode = parse_mode(arg);
         }
     }
 
-    if (trace_pattern.empty() && top_k <= 0) {
+    if (trace_pattern.empty() && !use_minau_mode && top_k <= 0) {
         cerr << "Error: k must be > 0" << endl;
+        return 1;
+    }
+    if (use_minau_mode && minau_threshold <= 0.0) {
+        cerr << "Error: minau must be > 0" << endl;
         return 1;
     }
 
@@ -1419,9 +1505,13 @@ int main(int argc, const char *argv[]) {
 
     double final_tau = get_tau();
     vector<TopKItem> results;
-    while (!topk_heap.empty()) {
-        results.push_back(topk_heap.top());
-        topk_heap.pop();
+    if (use_minau_mode) {
+        results = move(minau_results);
+    } else {
+        while (!topk_heap.empty()) {
+            results.push_back(topk_heap.top());
+            topk_heap.pop();
+        }
     }
     sort(results.begin(), results.end(), [](const TopKItem &a, const TopKItem &b) {
         return is_better_item(a, b);
@@ -1437,7 +1527,15 @@ int main(int argc, const char *argv[]) {
         cout << "    \"file\": \"" << json_escape(filename) << "\",\n";
         cout << "    \"mingap\": " << mingap << ",\n";
         cout << "    \"maxgap\": " << maxgap << ",\n";
-        cout << "    \"k\": " << top_k << ",\n";
+        cout << "    \"threshold_mode\": \"" << (use_minau_mode ? "minau" : "topk") << "\",\n";
+        if (use_minau_mode) {
+            cout << fixed << setprecision(6);
+            cout << "    \"minau\": " << minau_threshold << ",\n";
+            cout << "    \"k\": null,\n";
+        } else {
+            cout << "    \"minau\": null,\n";
+            cout << "    \"k\": " << top_k << ",\n";
+        }
         cout << "    \"mode\": \"" << mode_name(run_mode) << "\",\n";
         cout << "    \"util\": \"" << json_escape(util_spec) << "\",\n";
         cout << fixed << setprecision(6);
