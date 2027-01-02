@@ -1,0 +1,22 @@
+{
+  "utc_start": "2027-01-01T15:34:37.063973+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "processor_count": 12,
+  "python": "3.12.16",
+  "compiler": "g++.exe (Rev5, Built by MSYS2 project) 16.1.0",
+  "build_flags": [
+    "-std=c++17",
+    "-O2",
+    "-DNDEBUG",
+    "-static",
+    "-lpsapi"
+  ],
+  "source_sha256": "d75a3d92038f68f466caf74b03e42fe5e34467b502c1249de1db925d9716df90",
+  "binary_sha256": "44b42a0aefd7256c8207386d816bb2f656b1033b95781910c90df9229b99fc0c",
+  "repeats": 5,
+  "warmups": 1,
+  "timeout_seconds": 180,
+  "peak_working_set_flag_mib": 4096,
+  "measurement_notes": "one fresh process per run, alternating/rotating execution order, no concurrent benchmark runs"
+}

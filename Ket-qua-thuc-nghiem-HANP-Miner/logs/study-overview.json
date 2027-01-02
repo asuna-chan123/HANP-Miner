@@ -1,0 +1,353 @@
+{
+  "main_cases": 72,
+  "main_match": 72,
+  "main_complete": 72,
+  "all_cases": 117,
+  "all_match": 117,
+  "new_measured_cases": 110,
+  "reused_cases": 7,
+  "statuses": {
+    "ok": 1180
+  },
+  "speedup_geomean": 1.0404538325430204,
+  "speedup_median": 1.031869556432399,
+  "count_fast": 26,
+  "count_slow": 10,
+  "count_band": 36,
+  "best": {
+    "id": "main-syn_4000x40_s42-1_5-100",
+    "reductions": {
+      "speedup": 1.5393121433288741,
+      "wall_speedup": 1.5251379290692524,
+      "seq_calls_reduction_pct": 34.723315039686284,
+      "cands_reduction_pct": 0.0,
+      "pos_checks_reduction_pct": 40.89390095794575,
+      "peak_ram_delta_mib": -0.0039999999999995595
+    },
+    "summary": {
+      "wmax": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 818.109,
+          "wall_ms": 829.582,
+          "peak_ram_mb": 12.684,
+          "read_ms": 0.87,
+          "index_ms": 8.199,
+          "intersect_ms": 147.849,
+          "bound_ms": 0.008,
+          "filter_ms": 0.008,
+          "gen_ms": 0.222,
+          "cands": 4672,
+          "pruned_filter": 0,
+          "pruned_global": 0,
+          "pruned_seq": 301,
+          "early_stops": 3795,
+          "seq_calls": 2841788,
+          "pos_checks": 37047818
+        },
+        "iqr": {
+          "total_ms": 50.03049999999996,
+          "wall_ms": 50.63199999999995,
+          "peak_ram_mb": 0.054999999999999716
+        }
+      },
+      "h": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 531.477,
+          "wall_ms": 543.939,
+          "peak_ram_mb": 12.68,
+          "read_ms": 0.906,
+          "index_ms": 7.18,
+          "intersect_ms": 139.688,
+          "bound_ms": 0.008,
+          "filter_ms": 0.008,
+          "gen_ms": 0.216,
+          "cands": 4672,
+          "pruned_filter": 0,
+          "pruned_global": 0,
+          "pruned_seq": 3935,
+          "early_stops": 161,
+          "seq_calls": 1855025,
+          "pos_checks": 21897520
+        },
+        "iqr": {
+          "total_ms": 78.072,
+          "wall_ms": 81.25499999999988,
+          "peak_ram_mb": 0.05699999999999861
+        }
+      }
+    }
+  },
+  "worst": {
+    "id": "main-BIBLE_16-0_0-50",
+    "reductions": {
+      "speedup": 0.7888250248701226,
+      "wall_speedup": 0.858615655075832,
+      "seq_calls_reduction_pct": 0.6156796931191533,
+      "cands_reduction_pct": 1.8743109151047377,
+      "pos_checks_reduction_pct": 1.2536664497448835,
+      "peak_ram_delta_mib": 0.007999999999999119
+    },
+    "summary": {
+      "wmax": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 14.273,
+          "wall_ms": 28.816,
+          "peak_ram_mb": 5.871,
+          "read_ms": 0.327,
+          "index_ms": 1.166,
+          "intersect_ms": 4.072,
+          "bound_ms": 0.006,
+          "filter_ms": 0.006,
+          "gen_ms": 0.103,
+          "cands": 1814,
+          "pruned_filter": 41,
+          "pruned_global": 0,
+          "pruned_seq": 1258,
+          "early_stops": 328,
+          "seq_calls": 104275,
+          "pos_checks": 424116
+        },
+        "iqr": {
+          "total_ms": 6.231499999999997,
+          "wall_ms": 9.073499999999996,
+          "peak_ram_mb": 0.011999999999999567
+        }
+      },
+      "h": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 18.094,
+          "wall_ms": 33.561,
+          "peak_ram_mb": 5.879,
+          "read_ms": 0.314,
+          "index_ms": 1.219,
+          "intersect_ms": 4.368,
+          "bound_ms": 0.007,
+          "filter_ms": 0.007,
+          "gen_ms": 0.113,
+          "cands": 1780,
+          "pruned_filter": 43,
+          "pruned_global": 0,
+          "pruned_seq": 1250,
+          "early_stops": 306,
+          "seq_calls": 103633,
+          "pos_checks": 418799
+        },
+        "iqr": {
+          "total_ms": 4.152999999999999,
+          "wall_ms": 8.787999999999997,
+          "peak_ram_mb": 0.021999999999999353
+        }
+      }
+    }
+  },
+  "most_calls": {
+    "id": "main-syn_4000x40_s42-1_5-100",
+    "reductions": {
+      "speedup": 1.5393121433288741,
+      "wall_speedup": 1.5251379290692524,
+      "seq_calls_reduction_pct": 34.723315039686284,
+      "cands_reduction_pct": 0.0,
+      "pos_checks_reduction_pct": 40.89390095794575,
+      "peak_ram_delta_mib": -0.0039999999999995595
+    },
+    "summary": {
+      "wmax": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 818.109,
+          "wall_ms": 829.582,
+          "peak_ram_mb": 12.684,
+          "read_ms": 0.87,
+          "index_ms": 8.199,
+          "intersect_ms": 147.849,
+          "bound_ms": 0.008,
+          "filter_ms": 0.008,
+          "gen_ms": 0.222,
+          "cands": 4672,
+          "pruned_filter": 0,
+          "pruned_global": 0,
+          "pruned_seq": 301,
+          "early_stops": 3795,
+          "seq_calls": 2841788,
+          "pos_checks": 37047818
+        },
+        "iqr": {
+          "total_ms": 50.03049999999996,
+          "wall_ms": 50.63199999999995,
+          "peak_ram_mb": 0.054999999999999716
+        }
+      },
+      "h": {
+        "attempts": 5,
+        "ok": 5,
+        "statuses": {
+          "ok": 5
+        },
+        "median": {
+          "total_ms": 531.477,
+          "wall_ms": 543.939,
+          "peak_ram_mb": 12.68,
+          "read_ms": 0.906,
+          "index_ms": 7.18,
+          "intersect_ms": 139.688,
+          "bound_ms": 0.008,
+          "filter_ms": 0.008,
+          "gen_ms": 0.216,
+          "cands": 4672,
+          "pruned_filter": 0,
+          "pruned_global": 0,
+          "pruned_seq": 3935,
+          "early_stops": 161,
+          "seq_calls": 1855025,
+          "pos_checks": 21897520
+        },
+        "iqr": {
+          "total_ms": 78.072,
+          "wall_ms": 81.25499999999988,
+          "peak_ram_mb": 0.05699999999999861
+        }
+      }
+    }
+  },
+  "oracle": {
+    "candidate_bounds": 28122,
+    "sequence_bound_checks": 98630,
+    "early_stop_states": 98630,
+    "branch_bounds": 257700,
+    "cli_comparisons": 2658,
+    "workloads": 549
+  },
+  "numeric_bad": [
+    {
+      "probe": "whole_output_over_u64",
+      "sequence_length": 2,
+      "weights": {
+        "a": "10000000000000000000"
+      },
+      "expected": [
+        [
+          "a",
+          "20000000000000000000.000000000",
+          2
+        ],
+        [
+          "aa",
+          "10000000000000000000.000000000",
+          1
+        ]
+      ],
+      "results": {
+        "wmax": {
+          "actual": [
+            [
+              "a",
+              "1553255926290448384.000000000",
+              2
+            ],
+            [
+              "aa",
+              "10000000000000000000.000000000",
+              1
+            ]
+          ],
+          "error": null,
+          "match": false
+        },
+        "h": {
+          "actual": [
+            [
+              "a",
+              "1553255926290448384.000000000",
+              2
+            ],
+            [
+              "aa",
+              "10000000000000000000.000000000",
+              1
+            ]
+          ],
+          "error": null,
+          "match": false
+        }
+      }
+    },
+    {
+      "probe": "accepted_max_scale_and_large_weight",
+      "sequence_length": 2,
+      "weights": {
+        "a": "18000000000000000000",
+        "b": "0.000000000001"
+      },
+      "expected": [
+        [
+          "a",
+          "18000000000000000000.000000000",
+          1
+        ],
+        [
+          "ab",
+          "9000000000000000000.000000000",
+          1
+        ]
+      ],
+      "results": {
+        "wmax": {
+          "actual": [
+            [
+              "a",
+              "135175736650730668.172833110",
+              1
+            ],
+            [
+              "ab",
+              "67587868325365334.086416555",
+              1
+            ]
+          ],
+          "error": null,
+          "match": false
+        },
+        "h": {
+          "actual": [
+            [
+              "a",
+              "135175736650730668.172833110",
+              1
+            ],
+            [
+              "ab",
+              "67587868325365334.086416555",
+              1
+            ]
+          ],
+          "error": null,
+          "match": false
+        }
+      }
+    }
+  ]
+}

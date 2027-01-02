@@ -1,0 +1,207 @@
+{
+  "source_sha256": "8c271cb7386002adf1b5f0cceb2fc5164a073e7c147ea5a4a111a163656b3ce4",
+  "portable_sha256": "ca69ee4249c8368d3bb34167182eceba983d2564b814019eb555225ed389ecf7",
+  "compile_warnings": "C:\\NCKH\\Ket-qua-thuc-nghiem-HANP-Miner\\build\\HANP-Miner-original-for-check.cpp: In function 'int main(int, const char**)':\nC:\\NCKH\\Ket-qua-thuc-nghiem-HANP-Miner\\build\\HANP-Miner-original-for-check.cpp:458:27: warning: converting to non-pointer type 'char' from NULL [-Wconversion-null]\n  458 |         char tmp[32]={NULL};\n      |                           ^\n",
+  "changes": [
+    "declare i in the two loop initializers of create_nettree"
+  ],
+  "weight_table": {
+    "a": "3",
+    "c": "6",
+    "g": "6",
+    "t": "4"
+  },
+  "cases": [
+    {
+      "test": 1,
+      "sequences": [
+        "acgacg",
+        "ctgact"
+      ],
+      "gap": [
+        0,
+        0
+      ],
+      "k": 4,
+      "cutoff": 12,
+      "expected_patterns": 4,
+      "legacy_exit": 0,
+      "original_patterns": 4,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 2,
+      "sequences": [
+        "acgacg",
+        "ctgact"
+      ],
+      "gap": [
+        0,
+        3
+      ],
+      "k": 7,
+      "cutoff": 12,
+      "expected_patterns": 7,
+      "legacy_exit": 0,
+      "original_patterns": 7,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 3,
+      "sequences": [
+        "acgacg",
+        "ctgact"
+      ],
+      "gap": [
+        1,
+        5
+      ],
+      "k": 10,
+      "cutoff": 6,
+      "expected_patterns": 11,
+      "legacy_exit": 0,
+      "original_patterns": 11,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 4,
+      "sequences": [
+        "aaaaaa",
+        "ccca",
+        "aggagt"
+      ],
+      "gap": [
+        0,
+        0
+      ],
+      "k": 6,
+      "cutoff": 12,
+      "expected_patterns": 6,
+      "legacy_exit": 0,
+      "original_patterns": 6,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 5,
+      "sequences": [
+        "aaaaaa",
+        "ccca",
+        "aggagt"
+      ],
+      "gap": [
+        0,
+        3
+      ],
+      "k": 6,
+      "cutoff": 12,
+      "expected_patterns": 7,
+      "legacy_exit": 0,
+      "original_patterns": 7,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 6,
+      "sequences": [
+        "tacgctac",
+        "agtagcgt",
+        "gggtca"
+      ],
+      "gap": [
+        0,
+        3
+      ],
+      "k": 10,
+      "cutoff": 14,
+      "expected_patterns": 10,
+      "legacy_exit": 0,
+      "original_patterns": 13,
+      "original_match": false,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [
+        "ct",
+        "gct",
+        "tct"
+      ],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 7,
+      "sequences": [
+        "tacgctac",
+        "agtagcgt",
+        "gggtca"
+      ],
+      "gap": [
+        1,
+        5
+      ],
+      "k": 15,
+      "cutoff": 9,
+      "expected_patterns": 17,
+      "legacy_exit": 0,
+      "original_patterns": 20,
+      "original_match": false,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [
+        "gct",
+        "ggt",
+        "tt"
+      ],
+      "modern_missing": [],
+      "modern_extra": []
+    },
+    {
+      "test": 8,
+      "sequences": [
+        "ttt",
+        "ccc",
+        "aa",
+        "aa",
+        "gggg"
+      ],
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "cutoff": 12,
+      "expected_patterns": 7,
+      "legacy_exit": 0,
+      "original_patterns": 7,
+      "original_match": true,
+      "modern_match": true,
+      "original_missing": [],
+      "original_extra": [],
+      "modern_missing": [],
+      "modern_extra": []
+    }
+  ]
+}

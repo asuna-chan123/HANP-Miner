@@ -1,0 +1,6296 @@
+{
+  "counter_oracle": {
+    "checked": 150200,
+    "mismatches": 0
+  },
+  "pau_oracle_cases": 75,
+  "pau_total_mismatches": 0,
+  "cases": [
+    {
+      "case": "paper_example_5",
+      "num_sequences": 2,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 7,
+      "weights": {
+        "C": "8",
+        "G": "8",
+        "T": "2"
+      },
+      "expected_count": 7,
+      "expected_top": [
+        [
+          "C",
+          "32.000000000",
+          4
+        ],
+        [
+          "CT",
+          "20.000000000",
+          4
+        ],
+        [
+          "CTT",
+          "16.000000000",
+          4
+        ],
+        [
+          "CC",
+          "16.000000000",
+          2
+        ],
+        [
+          "CCG",
+          "16.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "C=8,G=8,T=2",
+        "tau": 16.0,
+        "total_ms": 0.238,
+        "read_ms": 0.183,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 6,
+        "cands": 24,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 3,
+        "seq_calls": 45,
+        "pos_checks": 208,
+        "returned": 7
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "C=8,G=8,T=2",
+        "tau": 16.0,
+        "total_ms": 0.253,
+        "read_ms": 0.194,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.98,
+        "feasible_max_len": 6,
+        "cands": 16,
+        "pruned_filter": 4,
+        "pruned_global": 1,
+        "pruned_seq": 0,
+        "early_stops": 2,
+        "seq_calls": 28,
+        "pos_checks": 105,
+        "returned": 7
+      }
+    },
+    {
+      "case": "empty_db",
+      "num_sequences": 0,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 10,
+      "weights": {
+        "a": "3",
+        "c": "6",
+        "g": "6",
+        "t": "4"
+      },
+      "expected_count": 0,
+      "expected_top": [],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=3,c=6,g=6,t=4",
+        "tau": 0.0,
+        "total_ms": 0.49,
+        "read_ms": 0.484,
+        "index_ms": 0.0,
+        "intersect_ms": 0.0,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.0,
+        "peak_ram_mb": 4.914,
+        "feasible_max_len": 0,
+        "cands": 0,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 0,
+        "pos_checks": 0,
+        "returned": 0
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=3,c=6,g=6,t=4",
+        "tau": 0.0,
+        "total_ms": 0.427,
+        "read_ms": 0.419,
+        "index_ms": 0.0,
+        "intersect_ms": 0.0,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.0,
+        "peak_ram_mb": 4.914,
+        "feasible_max_len": 0,
+        "cands": 0,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 0,
+        "pos_checks": 0,
+        "returned": 0
+      }
+    },
+    {
+      "case": "fewer_than_k",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 100,
+      "weights": {
+        "z": "1.5"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "z",
+          "1.500000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "z=1.5",
+        "tau": 0.0,
+        "total_ms": 0.232,
+        "read_ms": 0.201,
+        "index_ms": 0.005,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 1,
+        "cands": 1,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 1,
+        "pos_checks": 0,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "z=1.5",
+        "tau": 0.0,
+        "total_ms": 0.399,
+        "read_ms": 0.358,
+        "index_ms": 0.01,
+        "intersect_ms": 0.0,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.0,
+        "peak_ram_mb": 4.941,
+        "feasible_max_len": 1,
+        "cands": 0,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 0,
+        "pos_checks": 0,
+        "returned": 1
+      }
+    },
+    {
+      "case": "fewer_than_k_two_chars",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 10,
+      "weights": {
+        "a": "1",
+        "b": "2"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "b",
+          "2.000000000",
+          1
+        ],
+        [
+          "ab",
+          "1.500000000",
+          1
+        ],
+        [
+          "a",
+          "1.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2",
+        "tau": 0.0,
+        "total_ms": 0.23,
+        "read_ms": 0.195,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2",
+        "tau": 0.0,
+        "total_ms": 0.214,
+        "read_ms": 0.18,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 3
+      }
+    },
+    {
+      "case": "repeated_AAA_gap00",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 10,
+      "weights": {
+        "A": "1"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "A",
+          "3.000000000",
+          3
+        ],
+        [
+          "AA",
+          "2.000000000",
+          2
+        ],
+        [
+          "AAA",
+          "1.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "A=1",
+        "tau": 0.0,
+        "total_ms": 0.218,
+        "read_ms": 0.185,
+        "index_ms": 0.005,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.988,
+        "feasible_max_len": 3,
+        "cands": 3,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 3,
+        "pos_checks": 9,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "A=1",
+        "tau": 0.0,
+        "total_ms": 0.216,
+        "read_ms": 0.183,
+        "index_ms": 0.006,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 2,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 2,
+        "pos_checks": 9,
+        "returned": 3
+      }
+    },
+    {
+      "case": "tie_support_ABB",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 1,
+      "weights": {
+        "A": "2",
+        "B": "1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "B",
+          "2.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "A=2,B=1",
+        "tau": 2.0,
+        "total_ms": 0.212,
+        "read_ms": 0.178,
+        "index_ms": 0.005,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 3,
+        "cands": 6,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 6,
+        "pos_checks": 12,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "A=2,B=1",
+        "tau": 2.0,
+        "total_ms": 0.215,
+        "read_ms": 0.186,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 3,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 2,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 2,
+        "pos_checks": 4,
+        "returned": 1
+      }
+    },
+    {
+      "case": "tie_lex_BA",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 1,
+      "weights": {
+        "A": "1",
+        "B": "1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "A",
+          "1.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "A=1,B=1",
+        "tau": 1.0,
+        "total_ms": 0.434,
+        "read_ms": 0.363,
+        "index_ms": 0.014,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "A=1,B=1",
+        "tau": 1.0,
+        "total_ms": 0.284,
+        "read_ms": 0.252,
+        "index_ms": 0.005,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 1
+      }
+    },
+    {
+      "case": "branch_keep_ABABCC",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 2,
+      "weights": {
+        "A": "2",
+        "B": "8",
+        "C": "3"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "B",
+          "16.000000000",
+          2
+        ],
+        [
+          "AB",
+          "10.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "A=2,B=8,C=3",
+        "tau": 10.0,
+        "total_ms": 0.536,
+        "read_ms": 0.47,
+        "index_ms": 0.015,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.984,
+        "feasible_max_len": 6,
+        "cands": 9,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 9,
+        "pos_checks": 28,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "A=2,B=8,C=3",
+        "tau": 10.0,
+        "total_ms": 1.341,
+        "read_ms": 1.218,
+        "index_ms": 0.025,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 6,
+        "cands": 9,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 9,
+        "pos_checks": 28,
+        "returned": 2
+      }
+    },
+    {
+      "case": "midpoint_round_half_up_exact",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 4,
+      "weights": {
+        "A": "1.000000001",
+        "B": "1",
+        "C": "1.000000001"
+      },
+      "expected_count": 4,
+      "expected_top": [
+        [
+          "A",
+          "1.000000001",
+          1
+        ],
+        [
+          "AB",
+          "1.000000001",
+          1
+        ],
+        [
+          "ABC",
+          "1.000000001",
+          1
+        ],
+        [
+          "BC",
+          "1.000000001",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "A=1.000000001,B=1,C=1.000000001",
+        "tau": 1.000000001,
+        "total_ms": 0.487,
+        "read_ms": 0.43,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 3,
+        "cands": 10,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 10,
+        "pos_checks": 15,
+        "returned": 4
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "A=1.000000001,B=1,C=1.000000001",
+        "tau": 1.000000001,
+        "total_ms": 0.342,
+        "read_ms": 0.294,
+        "index_ms": 0.008,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 3,
+        "cands": 10,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 10,
+        "pos_checks": 15,
+        "returned": 4
+      }
+    },
+    {
+      "case": "decimal_0_3_precision",
+      "num_sequences": 3,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 5,
+      "weights": {
+        "a": "0.3",
+        "b": "0.3",
+        "c": "0.3"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "a",
+          "0.900000000",
+          3
+        ],
+        [
+          "b",
+          "0.900000000",
+          3
+        ],
+        [
+          "c",
+          "0.900000000",
+          3
+        ],
+        [
+          "aa",
+          "0.600000000",
+          2
+        ],
+        [
+          "bb",
+          "0.600000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=0.3,c=0.3",
+        "tau": 0.6,
+        "total_ms": 0.294,
+        "read_ms": 0.245,
+        "index_ms": 0.01,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 6,
+        "pos_checks": 27,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=0.3,c=0.3",
+        "tau": 0.6,
+        "total_ms": 0.427,
+        "read_ms": 0.353,
+        "index_ms": 0.014,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 6,
+        "pos_checks": 27,
+        "returned": 5
+      }
+    },
+    {
+      "case": "m_equals_H_boundary",
+      "num_sequences": 2,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1",
+        "b": "5"
+      },
+      "expected_count": 4,
+      "expected_top": [
+        [
+          "b",
+          "20.000000000",
+          4
+        ],
+        [
+          "bb",
+          "10.000000000",
+          2
+        ],
+        [
+          "a",
+          "4.000000000",
+          4
+        ],
+        [
+          "aa",
+          "2.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=5",
+        "tau": 0.0,
+        "total_ms": 0.227,
+        "read_ms": 0.184,
+        "index_ms": 0.01,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 2,
+        "cands": 6,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 12,
+        "pos_checks": 34,
+        "returned": 4
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=5",
+        "tau": 0.0,
+        "total_ms": 0.313,
+        "read_ms": 0.268,
+        "index_ms": 0.01,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.988,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 8,
+        "pos_checks": 22,
+        "returned": 4
+      }
+    },
+    {
+      "case": "U_equals_0_disjoint_seqs",
+      "num_sequences": 2,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 50,
+      "weights": {
+        "a": "1",
+        "b": "2",
+        "c": "0.3"
+      },
+      "expected_count": 13,
+      "expected_top": [
+        [
+          "b",
+          "8.000000000",
+          4
+        ],
+        [
+          "ab",
+          "3.000000000",
+          2
+        ],
+        [
+          "bc",
+          "2.300000000",
+          2
+        ],
+        [
+          "a",
+          "2.000000000",
+          2
+        ],
+        [
+          "bab",
+          "1.666666667",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2,c=0.3",
+        "tau": 0.0,
+        "total_ms": 1.846,
+        "read_ms": 0.183,
+        "index_ms": 1.623,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.984,
+        "feasible_max_len": 4,
+        "cands": 19,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 0,
+        "seq_calls": 16,
+        "pos_checks": 54,
+        "returned": 13
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2,c=0.3",
+        "tau": 0.0,
+        "total_ms": 0.272,
+        "read_ms": 0.22,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 4,
+        "cands": 19,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 0,
+        "seq_calls": 16,
+        "pos_checks": 54,
+        "returned": 13
+      }
+    },
+    {
+      "case": "gap_boundaries_1_5",
+      "num_sequences": 2,
+      "gap": [
+        1,
+        5
+      ],
+      "k": 20,
+      "weights": {
+        "a": "1",
+        "b": "2",
+        "c": "0.3"
+      },
+      "expected_count": 20,
+      "expected_top": [
+        [
+          "b",
+          "8.000000000",
+          4
+        ],
+        [
+          "a",
+          "5.000000000",
+          5
+        ],
+        [
+          "ba",
+          "4.500000000",
+          3
+        ],
+        [
+          "bb",
+          "4.000000000",
+          2
+        ],
+        [
+          "ab",
+          "3.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2,c=0.3",
+        "tau": 1.075,
+        "total_ms": 0.328,
+        "read_ms": 0.241,
+        "index_ms": 0.011,
+        "intersect_ms": 0.005,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.007,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 59,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 84,
+        "pos_checks": 325,
+        "returned": 20
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2,c=0.3",
+        "tau": 1.075,
+        "total_ms": 0.321,
+        "read_ms": 0.235,
+        "index_ms": 0.01,
+        "intersect_ms": 0.005,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.007,
+        "peak_ram_mb": 4.984,
+        "feasible_max_len": 4,
+        "cands": 57,
+        "pruned_filter": 1,
+        "pruned_global": 3,
+        "pruned_seq": 6,
+        "early_stops": 2,
+        "seq_calls": 77,
+        "pos_checks": 292,
+        "returned": 20
+      }
+    },
+    {
+      "case": "all_equal_weights_tnosp_equiv",
+      "num_sequences": 3,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 6,
+      "weights": {
+        "a": "1",
+        "b": "1",
+        "c": "1"
+      },
+      "expected_count": 6,
+      "expected_top": [
+        [
+          "a",
+          "8.000000000",
+          8
+        ],
+        [
+          "b",
+          "7.000000000",
+          7
+        ],
+        [
+          "aa",
+          "5.000000000",
+          5
+        ],
+        [
+          "ab",
+          "5.000000000",
+          5
+        ],
+        [
+          "ba",
+          "4.000000000",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=1,c=1",
+        "tau": 4.0,
+        "total_ms": 0.336,
+        "read_ms": 0.282,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 7,
+        "cands": 15,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 4,
+        "seq_calls": 27,
+        "pos_checks": 105,
+        "returned": 6
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=1,c=1",
+        "tau": 4.0,
+        "total_ms": 0.265,
+        "read_ms": 0.217,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 7,
+        "cands": 15,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 4,
+        "seq_calls": 27,
+        "pos_checks": 105,
+        "returned": 6
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_00",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "23.500000000",
+          5
+        ],
+        [
+          "a",
+          "6.000000000",
+          5
+        ],
+        [
+          "bb",
+          "4.700000000",
+          1
+        ],
+        [
+          "ab",
+          "2.950000000",
+          1
+        ],
+        [
+          "ba",
+          "2.950000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 2.95,
+        "total_ms": 0.24,
+        "read_ms": 0.197,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 14,
+        "pos_checks": 16,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 2.95,
+        "total_ms": 0.237,
+        "read_ms": 0.199,
+        "index_ms": 0.008,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 12,
+        "pos_checks": 16,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_01",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 6,
+      "expected_top": [
+        [
+          "b",
+          "32.900000000",
+          7
+        ],
+        [
+          "a",
+          "13.200000000",
+          11
+        ],
+        [
+          "ab",
+          "5.900000000",
+          2
+        ],
+        [
+          "bb",
+          "4.700000000",
+          1
+        ],
+        [
+          "ba",
+          "2.950000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.26,
+        "read_ms": 0.217,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 24,
+        "pos_checks": 48,
+        "returned": 6
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.334,
+        "read_ms": 0.277,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 21,
+        "pos_checks": 39,
+        "returned": 6
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_02",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "42.300000000",
+          9
+        ],
+        [
+          "bb",
+          "18.800000000",
+          4
+        ],
+        [
+          "a",
+          "15.600000000",
+          13
+        ],
+        [
+          "ab",
+          "11.800000000",
+          4
+        ],
+        [
+          "aa",
+          "9.600000000",
+          8
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 9.6,
+        "total_ms": 0.324,
+        "read_ms": 0.26,
+        "index_ms": 0.012,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 10,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 29,
+        "pos_checks": 110,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 9.6,
+        "total_ms": 0.261,
+        "read_ms": 0.205,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 8,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 1,
+        "seq_calls": 24,
+        "pos_checks": 84,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_03",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 6,
+      "expected_top": [
+        [
+          "b",
+          "51.700000000",
+          11
+        ],
+        [
+          "a",
+          "15.600000000",
+          13
+        ],
+        [
+          "ba",
+          "11.800000000",
+          4
+        ],
+        [
+          "bb",
+          "9.400000000",
+          2
+        ],
+        [
+          "ab",
+          "8.850000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.243,
+        "read_ms": 0.193,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 0,
+        "seq_calls": 36,
+        "pos_checks": 99,
+        "returned": 6
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.268,
+        "read_ms": 0.228,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 24,
+        "pos_checks": 63,
+        "returned": 6
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_04",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "79.900000000",
+          17
+        ],
+        [
+          "bb",
+          "51.700000000",
+          11
+        ],
+        [
+          "bbb",
+          "23.500000000",
+          5
+        ],
+        [
+          "ba",
+          "20.650000000",
+          7
+        ],
+        [
+          "bba",
+          "14.133333333",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 14.133333333,
+        "total_ms": 0.459,
+        "read_ms": 0.362,
+        "index_ms": 0.02,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 4,
+        "cands": 14,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 46,
+        "pos_checks": 170,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 14.133333333,
+        "total_ms": 0.419,
+        "read_ms": 0.332,
+        "index_ms": 0.018,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 11,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 3,
+        "seq_calls": 40,
+        "pos_checks": 153,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_05",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        3
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "32.900000000",
+          7
+        ],
+        [
+          "a",
+          "27.600000000",
+          23
+        ],
+        [
+          "ab",
+          "20.650000000",
+          7
+        ],
+        [
+          "aa",
+          "13.200000000",
+          11
+        ],
+        [
+          "aab",
+          "4.733333333",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.29,
+        "read_ms": 0.23,
+        "index_ms": 0.011,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 0,
+        "seq_calls": 39,
+        "pos_checks": 167,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.232,
+        "read_ms": 0.179,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 0,
+        "seq_calls": 37,
+        "pos_checks": 154,
+        "returned": 10
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_06",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "61.100000000",
+          13
+        ],
+        [
+          "ab",
+          "32.450000000",
+          11
+        ],
+        [
+          "bb",
+          "28.200000000",
+          6
+        ],
+        [
+          "abb",
+          "21.200000000",
+          6
+        ],
+        [
+          "a",
+          "20.400000000",
+          17
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 20.4,
+        "total_ms": 0.265,
+        "read_ms": 0.211,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 5,
+        "cands": 14,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 3,
+        "early_stops": 3,
+        "seq_calls": 53,
+        "pos_checks": 242,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 20.4,
+        "total_ms": 0.255,
+        "read_ms": 0.201,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 5,
+        "cands": 12,
+        "pruned_filter": 1,
+        "pruned_global": 1,
+        "pruned_seq": 1,
+        "early_stops": 4,
+        "seq_calls": 45,
+        "pos_checks": 211,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_07",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "70.500000000",
+          15
+        ],
+        [
+          "bb",
+          "18.800000000",
+          4
+        ],
+        [
+          "a",
+          "18.000000000",
+          15
+        ],
+        [
+          "ba",
+          "17.700000000",
+          6
+        ],
+        [
+          "ab",
+          "14.750000000",
+          5
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.286,
+        "read_ms": 0.227,
+        "index_ms": 0.011,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 0,
+        "seq_calls": 51,
+        "pos_checks": 188,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.299,
+        "read_ms": 0.248,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 51,
+        "pos_checks": 188,
+        "returned": 10
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_08",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "79.900000000",
+          17
+        ],
+        [
+          "bb",
+          "51.700000000",
+          11
+        ],
+        [
+          "ba",
+          "29.500000000",
+          10
+        ],
+        [
+          "bab",
+          "24.733333333",
+          7
+        ],
+        [
+          "ab",
+          "23.600000000",
+          8
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 23.6,
+        "total_ms": 0.492,
+        "read_ms": 0.39,
+        "index_ms": 0.023,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 5,
+        "cands": 12,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 2,
+        "seq_calls": 67,
+        "pos_checks": 292,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 23.6,
+        "total_ms": 0.322,
+        "read_ms": 0.258,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 5,
+        "cands": 12,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 3,
+        "seq_calls": 63,
+        "pos_checks": 278,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_09",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "89.300000000",
+          19
+        ],
+        [
+          "ba",
+          "26.550000000",
+          9
+        ],
+        [
+          "bb",
+          "23.500000000",
+          5
+        ],
+        [
+          "a",
+          "13.200000000",
+          11
+        ],
+        [
+          "bab",
+          "7.066666667",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.334,
+        "read_ms": 0.28,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 0,
+        "seq_calls": 42,
+        "pos_checks": 176,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.296,
+        "read_ms": 0.232,
+        "index_ms": 0.013,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 0,
+        "seq_calls": 41,
+        "pos_checks": 169,
+        "returned": 10
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_10",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "61.100000000",
+          13
+        ],
+        [
+          "bb",
+          "37.600000000",
+          8
+        ],
+        [
+          "a",
+          "25.200000000",
+          21
+        ],
+        [
+          "bbb",
+          "23.500000000",
+          5
+        ],
+        [
+          "aa",
+          "19.200000000",
+          16
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 19.2,
+        "total_ms": 0.361,
+        "read_ms": 0.29,
+        "index_ms": 0.015,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 6,
+        "cands": 11,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 1,
+        "seq_calls": 37,
+        "pos_checks": 293,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 19.2,
+        "total_ms": 0.44,
+        "read_ms": 0.366,
+        "index_ms": 0.014,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 6,
+        "cands": 10,
+        "pruned_filter": 1,
+        "pruned_global": 1,
+        "pruned_seq": 1,
+        "early_stops": 1,
+        "seq_calls": 30,
+        "pos_checks": 216,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_11",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        3
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "51.700000000",
+          11
+        ],
+        [
+          "ab",
+          "32.450000000",
+          11
+        ],
+        [
+          "a",
+          "30.000000000",
+          25
+        ],
+        [
+          "aa",
+          "15.600000000",
+          13
+        ],
+        [
+          "bb",
+          "14.100000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.278,
+        "read_ms": 0.213,
+        "index_ms": 0.012,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 66,
+        "pos_checks": 347,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.287,
+        "read_ms": 0.23,
+        "index_ms": 0.016,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 55,
+        "pos_checks": 266,
+        "returned": 10
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_12",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "79.900000000",
+          17
+        ],
+        [
+          "bb",
+          "51.700000000",
+          11
+        ],
+        [
+          "ab",
+          "38.350000000",
+          13
+        ],
+        [
+          "abb",
+          "35.333333333",
+          10
+        ],
+        [
+          "bbb",
+          "23.500000000",
+          5
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 23.5,
+        "total_ms": 0.26,
+        "read_ms": 0.189,
+        "index_ms": 0.01,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 6,
+        "cands": 17,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 5,
+        "seq_calls": 76,
+        "pos_checks": 459,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 23.5,
+        "total_ms": 0.455,
+        "read_ms": 0.349,
+        "index_ms": 0.018,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.006,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 6,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 2,
+        "pruned_seq": 1,
+        "early_stops": 4,
+        "seq_calls": 61,
+        "pos_checks": 355,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_13",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 12,
+      "expected_top": [
+        [
+          "b",
+          "61.100000000",
+          13
+        ],
+        [
+          "a",
+          "27.600000000",
+          23
+        ],
+        [
+          "bb",
+          "23.500000000",
+          5
+        ],
+        [
+          "ab",
+          "20.650000000",
+          7
+        ],
+        [
+          "ba",
+          "20.650000000",
+          7
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 3.533333333,
+        "total_ms": 0.25,
+        "read_ms": 0.184,
+        "index_ms": 0.01,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 28,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 9,
+        "early_stops": 0,
+        "seq_calls": 77,
+        "pos_checks": 406,
+        "returned": 12
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 3.533333333,
+        "total_ms": 0.315,
+        "read_ms": 0.246,
+        "index_ms": 0.014,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 63,
+        "pos_checks": 307,
+        "returned": 12
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_14",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "89.300000000",
+          19
+        ],
+        [
+          "bb",
+          "61.100000000",
+          13
+        ],
+        [
+          "bbb",
+          "32.900000000",
+          7
+        ],
+        [
+          "ab",
+          "32.450000000",
+          11
+        ],
+        [
+          "abb",
+          "31.800000000",
+          9
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 31.8,
+        "total_ms": 0.309,
+        "read_ms": 0.244,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 6,
+        "cands": 14,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 4,
+        "seq_calls": 73,
+        "pos_checks": 399,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 31.8,
+        "total_ms": 0.429,
+        "read_ms": 0.329,
+        "index_ms": 0.018,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 6,
+        "cands": 14,
+        "pruned_filter": 1,
+        "pruned_global": 1,
+        "pruned_seq": 0,
+        "early_stops": 6,
+        "seq_calls": 60,
+        "pos_checks": 326,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_15",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 12,
+      "expected_top": [
+        [
+          "b",
+          "89.300000000",
+          19
+        ],
+        [
+          "bb",
+          "37.600000000",
+          8
+        ],
+        [
+          "a",
+          "20.400000000",
+          17
+        ],
+        [
+          "ba",
+          "17.700000000",
+          6
+        ],
+        [
+          "ab",
+          "14.750000000",
+          5
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 2.366666667,
+        "total_ms": 0.285,
+        "read_ms": 0.221,
+        "index_ms": 0.012,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.992,
+        "feasible_max_len": 3,
+        "cands": 24,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 55,
+        "pos_checks": 289,
+        "returned": 12
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 2.366666667,
+        "total_ms": 0.341,
+        "read_ms": 0.265,
+        "index_ms": 0.016,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 48,
+        "pos_checks": 246,
+        "returned": 12
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_16",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "79.900000000",
+          17
+        ],
+        [
+          "bb",
+          "42.300000000",
+          9
+        ],
+        [
+          "ab",
+          "29.500000000",
+          10
+        ],
+        [
+          "ba",
+          "29.500000000",
+          10
+        ],
+        [
+          "bab",
+          "24.733333333",
+          7
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 24.733333333,
+        "total_ms": 0.243,
+        "read_ms": 0.184,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 6,
+        "cands": 16,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 4,
+        "seq_calls": 77,
+        "pos_checks": 409,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 24.733333333,
+        "total_ms": 0.239,
+        "read_ms": 0.185,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 6,
+        "cands": 13,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 4,
+        "seq_calls": 61,
+        "pos_checks": 321,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_17",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        3
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 12,
+      "expected_top": [
+        [
+          "b",
+          "89.300000000",
+          19
+        ],
+        [
+          "bb",
+          "47.000000000",
+          10
+        ],
+        [
+          "ba",
+          "29.500000000",
+          10
+        ],
+        [
+          "a",
+          "20.400000000",
+          17
+        ],
+        [
+          "bbb",
+          "18.800000000",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 3.533333333,
+        "total_ms": 0.273,
+        "read_ms": 0.202,
+        "index_ms": 0.011,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 28,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 8,
+        "early_stops": 0,
+        "seq_calls": 84,
+        "pos_checks": 426,
+        "returned": 12
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 3.533333333,
+        "total_ms": 0.24,
+        "read_ms": 0.188,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 68,
+        "pos_checks": 322,
+        "returned": 12
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_18",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "98.700000000",
+          21
+        ],
+        [
+          "bb",
+          "56.400000000",
+          12
+        ],
+        [
+          "ba",
+          "35.400000000",
+          12
+        ],
+        [
+          "bbb",
+          "23.500000000",
+          5
+        ],
+        [
+          "bab",
+          "21.200000000",
+          6
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 21.2,
+        "total_ms": 0.257,
+        "read_ms": 0.196,
+        "index_ms": 0.01,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 6,
+        "cands": 16,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 1,
+        "seq_calls": 60,
+        "pos_checks": 340,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 21.2,
+        "total_ms": 0.243,
+        "read_ms": 0.186,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 6,
+        "cands": 13,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 4,
+        "seq_calls": 55,
+        "pos_checks": 317,
+        "returned": 5
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_19",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 12,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "108.100000000",
+          23
+        ],
+        [
+          "bb",
+          "51.700000000",
+          11
+        ],
+        [
+          "ba",
+          "38.350000000",
+          13
+        ],
+        [
+          "a",
+          "15.600000000",
+          13
+        ],
+        [
+          "bab",
+          "14.133333333",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.276,
+        "read_ms": 0.209,
+        "index_ms": 0.013,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 67,
+        "pos_checks": 358,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 0.0,
+        "total_ms": 0.24,
+        "read_ms": 0.184,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 12,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 58,
+        "pos_checks": 291,
+        "returned": 10
+      }
+    },
+    {
+      "case": "binary_len1_6_chunk_20",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1.2",
+        "b": "4.7"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "136.300000000",
+          29
+        ],
+        [
+          "bb",
+          "108.100000000",
+          23
+        ],
+        [
+          "bbb",
+          "79.900000000",
+          17
+        ],
+        [
+          "bbbb",
+          "51.700000000",
+          11
+        ],
+        [
+          "bbba",
+          "26.775000000",
+          7
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 26.775,
+        "total_ms": 0.292,
+        "read_ms": 0.219,
+        "index_ms": 0.011,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 6,
+        "cands": 16,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 1,
+        "seq_calls": 61,
+        "pos_checks": 464,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.2,b=4.7",
+        "tau": 26.775,
+        "total_ms": 0.485,
+        "read_ms": 0.39,
+        "index_ms": 0.016,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 6,
+        "cands": 13,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 2,
+        "seq_calls": 55,
+        "pos_checks": 442,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_00",
+      "num_sequences": 5,
+      "gap": [
+        2,
+        4
+      ],
+      "k": 2,
+      "weights": {
+        "a": "1",
+        "b": "2",
+        "c": "1.000000001",
+        "d": "0.1"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "b",
+          "12.000000000",
+          6
+        ],
+        [
+          "a",
+          "4.000000000",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2,c=1.000000001,d=0.1",
+        "tau": 4.0,
+        "total_ms": 0.463,
+        "read_ms": 0.378,
+        "index_ms": 0.018,
+        "intersect_ms": 0.005,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 10,
+        "seq_calls": 36,
+        "pos_checks": 59,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2,c=1.000000001,d=0.1",
+        "tau": 4.0,
+        "total_ms": 0.248,
+        "read_ms": 0.197,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 2,
+        "pruned_seq": 6,
+        "early_stops": 6,
+        "seq_calls": 14,
+        "pos_checks": 24,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_01",
+      "num_sequences": 2,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1.25",
+        "b": "5.5",
+        "c": "6",
+        "d": "4"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "c",
+          "24.000000000",
+          4
+        ],
+        [
+          "cb",
+          "17.250000000",
+          3
+        ],
+        [
+          "b",
+          "16.500000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=5.5,c=6,d=4",
+        "tau": 16.5,
+        "total_ms": 0.258,
+        "read_ms": 0.21,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 7,
+        "cands": 16,
+        "pruned_filter": 3,
+        "pruned_global": 5,
+        "pruned_seq": 0,
+        "early_stops": 3,
+        "seq_calls": 19,
+        "pos_checks": 52,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=5.5,c=6,d=4",
+        "tau": 16.5,
+        "total_ms": 0.25,
+        "read_ms": 0.202,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 7,
+        "cands": 16,
+        "pruned_filter": 3,
+        "pruned_global": 6,
+        "pruned_seq": 0,
+        "early_stops": 3,
+        "seq_calls": 17,
+        "pos_checks": 47,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_02",
+      "num_sequences": 5,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 5,
+      "weights": {
+        "a": "0.3",
+        "b": "5.5",
+        "c": "1.000000001",
+        "d": "0.1"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "27.500000000",
+          5
+        ],
+        [
+          "bb",
+          "11.000000000",
+          2
+        ],
+        [
+          "bd",
+          "8.400000000",
+          3
+        ],
+        [
+          "bbb",
+          "5.500000000",
+          1
+        ],
+        [
+          "bbbd",
+          "4.150000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=1.000000001,d=0.1",
+        "tau": 4.15,
+        "total_ms": 0.357,
+        "read_ms": 0.207,
+        "index_ms": 0.011,
+        "intersect_ms": 0.011,
+        "bound_ms": 0.002,
+        "filter_ms": 0.002,
+        "gen_ms": 0.023,
+        "peak_ram_mb": 5.012,
+        "feasible_max_len": 8,
+        "cands": 204,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 30,
+        "early_stops": 0,
+        "seq_calls": 201,
+        "pos_checks": 1024,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=1.000000001,d=0.1",
+        "tau": 4.15,
+        "total_ms": 0.333,
+        "read_ms": 0.219,
+        "index_ms": 0.013,
+        "intersect_ms": 0.007,
+        "bound_ms": 0.002,
+        "filter_ms": 0.002,
+        "gen_ms": 0.01,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 8,
+        "cands": 103,
+        "pruned_filter": 4,
+        "pruned_global": 26,
+        "pruned_seq": 13,
+        "early_stops": 1,
+        "seq_calls": 90,
+        "pos_checks": 333,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_03",
+      "num_sequences": 3,
+      "gap": [
+        2,
+        3
+      ],
+      "k": 1,
+      "weights": {
+        "a": "2.5",
+        "b": "0.75",
+        "c": "1.000000001",
+        "d": "9.9"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "d",
+          "19.800000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.267,
+        "read_ms": 0.223,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 3,
+        "cands": 20,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 6,
+        "seq_calls": 23,
+        "pos_checks": 60,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.367,
+        "read_ms": 0.316,
+        "index_ms": 0.012,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 14,
+        "pruned_seq": 0,
+        "early_stops": 2,
+        "seq_calls": 3,
+        "pos_checks": 6,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_04",
+      "num_sequences": 5,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 2,
+      "weights": {
+        "a": "2.5",
+        "b": "5.5",
+        "c": "1.000000001",
+        "d": "4"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "b",
+          "33.000000000",
+          6
+        ],
+        [
+          "d",
+          "24.000000000",
+          6
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=5.5,c=1.000000001,d=4",
+        "tau": 24.0,
+        "total_ms": 0.277,
+        "read_ms": 0.209,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 4,
+        "cands": 9,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 3,
+        "seq_calls": 4,
+        "pos_checks": 11,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=5.5,c=1.000000001,d=4",
+        "tau": 24.0,
+        "total_ms": 0.244,
+        "read_ms": 0.208,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.988,
+        "feasible_max_len": 4,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 2,
+        "pos_checks": 8,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_05",
+      "num_sequences": 4,
+      "gap": [
+        1,
+        4
+      ],
+      "k": 5,
+      "weights": {
+        "a": "2.5",
+        "b": "0.75",
+        "c": "6",
+        "d": "4"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "d",
+          "24.000000000",
+          6
+        ],
+        [
+          "dd",
+          "8.000000000",
+          2
+        ],
+        [
+          "dda",
+          "7.000000000",
+          2
+        ],
+        [
+          "da",
+          "6.500000000",
+          2
+        ],
+        [
+          "c",
+          "6.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=6,d=4",
+        "tau": 6.0,
+        "total_ms": 0.261,
+        "read_ms": 0.202,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 29,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 32,
+        "pos_checks": 103,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=6,d=4",
+        "tau": 6.0,
+        "total_ms": 1.381,
+        "read_ms": 1.312,
+        "index_ms": 0.017,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 20,
+        "pruned_filter": 4,
+        "pruned_global": 1,
+        "pruned_seq": 1,
+        "early_stops": 0,
+        "seq_calls": 21,
+        "pos_checks": 55,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_06",
+      "num_sequences": 3,
+      "gap": [
+        2,
+        5
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1.25",
+        "b": "0.75",
+        "c": "6",
+        "d": "9.9"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "c",
+          "42.000000000",
+          7
+        ],
+        [
+          "ac",
+          "10.875000000",
+          3
+        ],
+        [
+          "d",
+          "9.900000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=6,d=9.9",
+        "tau": 9.9,
+        "total_ms": 0.309,
+        "read_ms": 0.26,
+        "index_ms": 0.009,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 25,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 3,
+        "early_stops": 0,
+        "seq_calls": 27,
+        "pos_checks": 73,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=6,d=9.9",
+        "tau": 9.9,
+        "total_ms": 0.239,
+        "read_ms": 0.199,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 11,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 10,
+        "pos_checks": 26,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_07",
+      "num_sequences": 4,
+      "gap": [
+        2,
+        2
+      ],
+      "k": 1,
+      "weights": {
+        "a": "1",
+        "b": "8",
+        "c": "6",
+        "d": "1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "b",
+          "32.000000000",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=8,c=6,d=1",
+        "tau": 32.0,
+        "total_ms": 0.301,
+        "read_ms": 0.26,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 9,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 6,
+        "seq_calls": 9,
+        "pos_checks": 24,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=8,c=6,d=1",
+        "tau": 32.0,
+        "total_ms": 0.247,
+        "read_ms": 0.214,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 2,
+        "cands": 1,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 1,
+        "seq_calls": 1,
+        "pos_checks": 1,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_08",
+      "num_sequences": 5,
+      "gap": [
+        2,
+        2
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1",
+        "b": "2",
+        "c": "0.5",
+        "d": "0.1"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "b",
+          "10.000000000",
+          5
+        ],
+        [
+          "a",
+          "7.000000000",
+          7
+        ],
+        [
+          "cb",
+          "2.500000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2,c=0.5,d=0.1",
+        "tau": 2.5,
+        "total_ms": 0.259,
+        "read_ms": 0.207,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 3,
+        "seq_calls": 43,
+        "pos_checks": 80,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2,c=0.5,d=0.1",
+        "tau": 2.5,
+        "total_ms": 0.277,
+        "read_ms": 0.231,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 9,
+        "seq_calls": 34,
+        "pos_checks": 64,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_09",
+      "num_sequences": 3,
+      "gap": [
+        0,
+        5
+      ],
+      "k": 2,
+      "weights": {
+        "a": "2.5",
+        "b": "0.75",
+        "c": "1.000000001",
+        "d": "0.1"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "a",
+          "5.000000000",
+          2
+        ],
+        [
+          "c",
+          "3.000000003",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=0.1",
+        "tau": 3.000000003,
+        "total_ms": 0.24,
+        "read_ms": 0.206,
+        "index_ms": 0.007,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 4,
+        "cands": 9,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 2,
+        "seq_calls": 8,
+        "pos_checks": 14,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=0.1",
+        "tau": 3.000000003,
+        "total_ms": 0.335,
+        "read_ms": 0.268,
+        "index_ms": 0.015,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 4,
+        "cands": 9,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 3,
+        "seq_calls": 7,
+        "pos_checks": 13,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_10",
+      "num_sequences": 3,
+      "gap": [
+        2,
+        4
+      ],
+      "k": 5,
+      "weights": {
+        "a": "1",
+        "b": "5.5",
+        "c": "0.5",
+        "d": "9.9"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "d",
+          "29.700000000",
+          3
+        ],
+        [
+          "b",
+          "22.000000000",
+          4
+        ],
+        [
+          "ad",
+          "10.900000000",
+          2
+        ],
+        [
+          "dd",
+          "9.900000000",
+          1
+        ],
+        [
+          "db",
+          "7.700000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=5.5,c=0.5,d=9.9",
+        "tau": 7.7,
+        "total_ms": 0.291,
+        "read_ms": 0.229,
+        "index_ms": 0.009,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 45,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 3,
+        "early_stops": 0,
+        "seq_calls": 60,
+        "pos_checks": 167,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=5.5,c=0.5,d=9.9",
+        "tau": 7.7,
+        "total_ms": 0.338,
+        "read_ms": 0.291,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 3,
+        "cands": 20,
+        "pruned_filter": 8,
+        "pruned_global": 2,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 35,
+        "pos_checks": 76,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_11",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        4
+      ],
+      "k": 2,
+      "weights": {
+        "a": "0.3",
+        "b": "0.75",
+        "c": "1.000000001",
+        "d": "9.9"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "d",
+          "29.700000000",
+          3
+        ],
+        [
+          "dd",
+          "19.800000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.433,
+        "read_ms": 0.369,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 6,
+        "cands": 17,
+        "pruned_filter": 9,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 17,
+        "pos_checks": 41,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.286,
+        "read_ms": 0.236,
+        "index_ms": 0.007,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 6,
+        "cands": 17,
+        "pruned_filter": 9,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 17,
+        "pos_checks": 41,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_12",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        4
+      ],
+      "k": 10,
+      "weights": {
+        "a": "2.5",
+        "b": "8",
+        "c": "3",
+        "d": "1"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "64.000000000",
+          8
+        ],
+        [
+          "c",
+          "30.000000000",
+          10
+        ],
+        [
+          "cb",
+          "27.500000000",
+          5
+        ],
+        [
+          "bb",
+          "24.000000000",
+          3
+        ],
+        [
+          "db",
+          "13.500000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=8,c=3,d=1",
+        "tau": 8.0,
+        "total_ms": 0.287,
+        "read_ms": 0.196,
+        "index_ms": 0.011,
+        "intersect_ms": 0.007,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.013,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 103,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 21,
+        "early_stops": 0,
+        "seq_calls": 124,
+        "pos_checks": 493,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=8,c=3,d=1",
+        "tau": 8.0,
+        "total_ms": 0.293,
+        "read_ms": 0.216,
+        "index_ms": 0.012,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.009,
+        "peak_ram_mb": 4.98,
+        "feasible_max_len": 4,
+        "cands": 51,
+        "pruned_filter": 3,
+        "pruned_global": 8,
+        "pruned_seq": 12,
+        "early_stops": 7,
+        "seq_calls": 65,
+        "pos_checks": 220,
+        "returned": 10
+      }
+    },
+    {
+      "case": "seeded_multi_13",
+      "num_sequences": 5,
+      "gap": [
+        2,
+        2
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1",
+        "b": "8",
+        "c": "1.000000001",
+        "d": "9.9"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "d",
+          "108.900000000",
+          11
+        ],
+        [
+          "b",
+          "48.000000000",
+          6
+        ],
+        [
+          "dd",
+          "19.800000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=8,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.308,
+        "read_ms": 0.244,
+        "index_ms": 0.014,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 23,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 3,
+        "early_stops": 7,
+        "seq_calls": 67,
+        "pos_checks": 151,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=8,c=1.000000001,d=9.9",
+        "tau": 19.8,
+        "total_ms": 0.262,
+        "read_ms": 0.206,
+        "index_ms": 0.01,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 3,
+        "cands": 17,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 4,
+        "seq_calls": 64,
+        "pos_checks": 141,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_14",
+      "num_sequences": 5,
+      "gap": [
+        0,
+        2
+      ],
+      "k": 1,
+      "weights": {
+        "a": "0.3",
+        "b": "0.75",
+        "c": "0.5",
+        "d": "0.1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "b",
+          "6.000000000",
+          8
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=0.5,d=0.1",
+        "tau": 6.0,
+        "total_ms": 0.22,
+        "read_ms": 0.184,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 7,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 3,
+        "pos_checks": 9,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=0.5,d=0.1",
+        "tau": 6.0,
+        "total_ms": 0.287,
+        "read_ms": 0.243,
+        "index_ms": 0.014,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 7,
+        "cands": 1,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 1,
+        "seq_calls": 1,
+        "pos_checks": 5,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_15",
+      "num_sequences": 1,
+      "gap": [
+        2,
+        2
+      ],
+      "k": 5,
+      "weights": {
+        "a": "0.3",
+        "b": "0.75",
+        "c": "1.000000001",
+        "d": "4"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "d",
+          "8.000000000",
+          2
+        ],
+        [
+          "bd",
+          "4.750000000",
+          2
+        ],
+        [
+          "b",
+          "3.000000000",
+          4
+        ],
+        [
+          "cbd",
+          "1.916666667",
+          1
+        ],
+        [
+          "c",
+          "1.000000001",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=1.000000001,d=4",
+        "tau": 1.000000001,
+        "total_ms": 0.238,
+        "read_ms": 0.191,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 22,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 22,
+        "pos_checks": 69,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=1.000000001,d=4",
+        "tau": 1.000000001,
+        "total_ms": 0.237,
+        "read_ms": 0.188,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 22,
+        "pruned_filter": 0,
+        "pruned_global": 4,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 18,
+        "pos_checks": 53,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_16",
+      "num_sequences": 2,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 10,
+      "weights": {
+        "a": "1",
+        "b": "0.75",
+        "c": "0.5",
+        "d": "4"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "d",
+          "16.000000000",
+          4
+        ],
+        [
+          "da",
+          "7.500000000",
+          3
+        ],
+        [
+          "a",
+          "5.000000000",
+          5
+        ],
+        [
+          "bd",
+          "4.750000000",
+          2
+        ],
+        [
+          "db",
+          "4.750000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=0.75,c=0.5,d=4",
+        "tau": 3.0,
+        "total_ms": 0.353,
+        "read_ms": 0.226,
+        "index_ms": 0.009,
+        "intersect_ms": 0.008,
+        "bound_ms": 0.002,
+        "filter_ms": 0.002,
+        "gen_ms": 0.02,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 8,
+        "cands": 171,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 13,
+        "early_stops": 0,
+        "seq_calls": 172,
+        "pos_checks": 994,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=0.75,c=0.5,d=4",
+        "tau": 3.0,
+        "total_ms": 0.479,
+        "read_ms": 0.326,
+        "index_ms": 0.014,
+        "intersect_ms": 0.008,
+        "bound_ms": 0.003,
+        "filter_ms": 0.003,
+        "gen_ms": 0.011,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 8,
+        "cands": 79,
+        "pruned_filter": 9,
+        "pruned_global": 12,
+        "pruned_seq": 6,
+        "early_stops": 0,
+        "seq_calls": 75,
+        "pos_checks": 332,
+        "returned": 10
+      }
+    },
+    {
+      "case": "seeded_multi_17",
+      "num_sequences": 4,
+      "gap": [
+        2,
+        4
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1.25",
+        "b": "8",
+        "c": "0.5",
+        "d": "9.9"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "d",
+          "69.300000000",
+          7
+        ],
+        [
+          "b",
+          "40.000000000",
+          5
+        ],
+        [
+          "db",
+          "17.900000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=8,c=0.5,d=9.9",
+        "tau": 17.9,
+        "total_ms": 0.244,
+        "read_ms": 0.188,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 17,
+        "pruned_filter": 4,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 1,
+        "seq_calls": 32,
+        "pos_checks": 77,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=8,c=0.5,d=9.9",
+        "tau": 17.9,
+        "total_ms": 0.266,
+        "read_ms": 0.219,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 3,
+        "early_stops": 2,
+        "seq_calls": 27,
+        "pos_checks": 65,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_18",
+      "num_sequences": 4,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 2,
+      "weights": {
+        "a": "0.3",
+        "b": "2",
+        "c": "3",
+        "d": "9.9"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "d",
+          "49.500000000",
+          5
+        ],
+        [
+          "dc",
+          "19.350000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=2,c=3,d=9.9",
+        "tau": 19.35,
+        "total_ms": 0.519,
+        "read_ms": 0.452,
+        "index_ms": 0.015,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 7,
+        "seq_calls": 35,
+        "pos_checks": 61,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=2,c=3,d=9.9",
+        "tau": 19.35,
+        "total_ms": 0.395,
+        "read_ms": 0.341,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 5,
+        "pruned_seq": 0,
+        "early_stops": 5,
+        "seq_calls": 25,
+        "pos_checks": 47,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_19",
+      "num_sequences": 3,
+      "gap": [
+        2,
+        4
+      ],
+      "k": 1,
+      "weights": {
+        "a": "1.25",
+        "b": "0.75",
+        "c": "3",
+        "d": "9.9"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "d",
+          "39.600000000",
+          4
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=3,d=9.9",
+        "tau": 39.6,
+        "total_ms": 0.277,
+        "read_ms": 0.231,
+        "index_ms": 0.013,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 3,
+        "pos_checks": 3,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=3,d=9.9",
+        "tau": 39.6,
+        "total_ms": 0.253,
+        "read_ms": 0.222,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 1,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 1,
+        "seq_calls": 1,
+        "pos_checks": 1,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_20",
+      "num_sequences": 4,
+      "gap": [
+        0,
+        0
+      ],
+      "k": 1,
+      "weights": {
+        "a": "0.3",
+        "b": "2",
+        "c": "1.000000001",
+        "d": "0.1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "c",
+          "3.000000003",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=2,c=1.000000001,d=0.1",
+        "tau": 3.000000003,
+        "total_ms": 0.221,
+        "read_ms": 0.185,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 6,
+        "cands": 9,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 3,
+        "seq_calls": 10,
+        "pos_checks": 23,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=2,c=1.000000001,d=0.1",
+        "tau": 3.000000003,
+        "total_ms": 1.27,
+        "read_ms": 1.23,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.949,
+        "feasible_max_len": 6,
+        "cands": 9,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 4,
+        "early_stops": 4,
+        "seq_calls": 7,
+        "pos_checks": 11,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_21",
+      "num_sequences": 3,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 5,
+      "weights": {
+        "a": "0.3",
+        "b": "5.5",
+        "c": "6",
+        "d": "0.1"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "c",
+          "24.000000000",
+          4
+        ],
+        [
+          "b",
+          "22.000000000",
+          4
+        ],
+        [
+          "cb",
+          "11.500000000",
+          2
+        ],
+        [
+          "cc",
+          "6.000000000",
+          1
+        ],
+        [
+          "ba",
+          "5.800000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=6,d=0.1",
+        "tau": 5.8,
+        "total_ms": 0.469,
+        "read_ms": 0.356,
+        "index_ms": 0.015,
+        "intersect_ms": 0.007,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.009,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 4,
+        "cands": 56,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 26,
+        "early_stops": 0,
+        "seq_calls": 56,
+        "pos_checks": 131,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=6,d=0.1",
+        "tau": 5.8,
+        "total_ms": 0.52,
+        "read_ms": 0.447,
+        "index_ms": 0.013,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.002,
+        "filter_ms": 0.002,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 24,
+        "pruned_filter": 4,
+        "pruned_global": 2,
+        "pruned_seq": 4,
+        "early_stops": 2,
+        "seq_calls": 41,
+        "pos_checks": 82,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_22",
+      "num_sequences": 6,
+      "gap": [
+        2,
+        4
+      ],
+      "k": 10,
+      "weights": {
+        "a": "1.25",
+        "b": "8",
+        "c": "3",
+        "d": "4"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "b",
+          "40.000000000",
+          5
+        ],
+        [
+          "d",
+          "32.000000000",
+          8
+        ],
+        [
+          "c",
+          "15.000000000",
+          5
+        ],
+        [
+          "dd",
+          "12.000000000",
+          3
+        ],
+        [
+          "bd",
+          "6.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=8,c=3,d=4",
+        "tau": 3.5,
+        "total_ms": 0.28,
+        "read_ms": 0.215,
+        "index_ms": 0.012,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 3,
+        "cands": 38,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 5,
+        "early_stops": 0,
+        "seq_calls": 50,
+        "pos_checks": 139,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=8,c=3,d=4",
+        "tau": 3.5,
+        "total_ms": 0.607,
+        "read_ms": 0.484,
+        "index_ms": 0.025,
+        "intersect_ms": 0.006,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.006,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 3,
+        "cands": 38,
+        "pruned_filter": 0,
+        "pruned_global": 6,
+        "pruned_seq": 5,
+        "early_stops": 0,
+        "seq_calls": 44,
+        "pos_checks": 108,
+        "returned": 10
+      }
+    },
+    {
+      "case": "seeded_multi_23",
+      "num_sequences": 6,
+      "gap": [
+        2,
+        5
+      ],
+      "k": 2,
+      "weights": {
+        "a": "1.25",
+        "b": "5.5",
+        "c": "6",
+        "d": "9.9"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "d",
+          "79.200000000",
+          8
+        ],
+        [
+          "c",
+          "42.000000000",
+          7
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=5.5,c=6,d=9.9",
+        "tau": 42.0,
+        "total_ms": 0.311,
+        "read_ms": 0.244,
+        "index_ms": 0.017,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 9,
+        "seq_calls": 22,
+        "pos_checks": 45,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=5.5,c=6,d=9.9",
+        "tau": 42.0,
+        "total_ms": 0.242,
+        "read_ms": 0.2,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 5,
+        "pruned_seq": 8,
+        "early_stops": 3,
+        "seq_calls": 6,
+        "pos_checks": 12,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_24",
+      "num_sequences": 4,
+      "gap": [
+        2,
+        5
+      ],
+      "k": 5,
+      "weights": {
+        "a": "0.3",
+        "b": "8",
+        "c": "0.5",
+        "d": "0.1"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "b",
+          "24.000000000",
+          3
+        ],
+        [
+          "bd",
+          "8.100000000",
+          2
+        ],
+        [
+          "bc",
+          "4.250000000",
+          1
+        ],
+        [
+          "ab",
+          "4.150000000",
+          1
+        ],
+        [
+          "db",
+          "4.050000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=8,c=0.5,d=0.1",
+        "tau": 4.05,
+        "total_ms": 0.41,
+        "read_ms": 0.33,
+        "index_ms": 0.015,
+        "intersect_ms": 0.005,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.004,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 32,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 13,
+        "early_stops": 0,
+        "seq_calls": 51,
+        "pos_checks": 100,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=8,c=0.5,d=0.1",
+        "tau": 4.05,
+        "total_ms": 0.305,
+        "read_ms": 0.241,
+        "index_ms": 0.015,
+        "intersect_ms": 0.003,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.973,
+        "feasible_max_len": 2,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 6,
+        "pruned_seq": 0,
+        "early_stops": 2,
+        "seq_calls": 23,
+        "pos_checks": 37,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_25",
+      "num_sequences": 3,
+      "gap": [
+        1,
+        3
+      ],
+      "k": 1,
+      "weights": {
+        "a": "0.3",
+        "b": "5.5",
+        "c": "0.5",
+        "d": "1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "b",
+          "16.500000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=0.5,d=1",
+        "tau": 16.5,
+        "total_ms": 0.381,
+        "read_ms": 0.33,
+        "index_ms": 0.013,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 2,
+        "pos_checks": 2,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=5.5,c=0.5,d=1",
+        "tau": 16.5,
+        "total_ms": 0.215,
+        "read_ms": 0.183,
+        "index_ms": 0.008,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 1,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 1,
+        "seq_calls": 1,
+        "pos_checks": 1,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_26",
+      "num_sequences": 3,
+      "gap": [
+        2,
+        3
+      ],
+      "k": 3,
+      "weights": {
+        "a": "0.3",
+        "b": "0.75",
+        "c": "3",
+        "d": "4"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "d",
+          "16.000000000",
+          4
+        ],
+        [
+          "c",
+          "12.000000000",
+          4
+        ],
+        [
+          "cc",
+          "3.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=3,d=4",
+        "tau": 3.0,
+        "total_ms": 0.389,
+        "read_ms": 0.325,
+        "index_ms": 0.013,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 19,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 0,
+        "seq_calls": 25,
+        "pos_checks": 41,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=0.75,c=3,d=4",
+        "tau": 3.0,
+        "total_ms": 0.382,
+        "read_ms": 0.312,
+        "index_ms": 0.014,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 9,
+        "pruned_filter": 1,
+        "pruned_global": 0,
+        "pruned_seq": 1,
+        "early_stops": 2,
+        "seq_calls": 14,
+        "pos_checks": 24,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_27",
+      "num_sequences": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "k": 50,
+      "weights": {
+        "a": "2.5",
+        "b": "0.75",
+        "c": "1.000000001",
+        "d": "0.1"
+      },
+      "expected_count": 50,
+      "expected_top": [
+        [
+          "a",
+          "17.500000000",
+          7
+        ],
+        [
+          "c",
+          "9.000000009",
+          9
+        ],
+        [
+          "da",
+          "6.500000000",
+          5
+        ],
+        [
+          "ac",
+          "5.250000002",
+          3
+        ],
+        [
+          "ca",
+          "5.250000002",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=0.1",
+        "tau": 1.275,
+        "total_ms": 0.375,
+        "read_ms": 0.199,
+        "index_ms": 0.01,
+        "intersect_ms": 0.017,
+        "bound_ms": 0.002,
+        "filter_ms": 0.002,
+        "gen_ms": 0.024,
+        "peak_ram_mb": 4.992,
+        "feasible_max_len": 7,
+        "cands": 248,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 89,
+        "early_stops": 0,
+        "seq_calls": 247,
+        "pos_checks": 1012,
+        "returned": 50
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=0.75,c=1.000000001,d=0.1",
+        "tau": 1.275,
+        "total_ms": 0.494,
+        "read_ms": 0.261,
+        "index_ms": 0.013,
+        "intersect_ms": 0.021,
+        "bound_ms": 0.003,
+        "filter_ms": 0.003,
+        "gen_ms": 0.031,
+        "peak_ram_mb": 4.992,
+        "feasible_max_len": 7,
+        "cands": 246,
+        "pruned_filter": 1,
+        "pruned_global": 7,
+        "pruned_seq": 87,
+        "early_stops": 0,
+        "seq_calls": 240,
+        "pos_checks": 948,
+        "returned": 50
+      }
+    },
+    {
+      "case": "seeded_multi_28",
+      "num_sequences": 4,
+      "gap": [
+        0,
+        5
+      ],
+      "k": 5,
+      "weights": {
+        "a": "2.5",
+        "b": "5.5",
+        "c": "6",
+        "d": "9.9"
+      },
+      "expected_count": 5,
+      "expected_top": [
+        [
+          "d",
+          "79.200000000",
+          8
+        ],
+        [
+          "dd",
+          "39.600000000",
+          4
+        ],
+        [
+          "c",
+          "36.000000000",
+          6
+        ],
+        [
+          "dc",
+          "31.800000000",
+          4
+        ],
+        [
+          "ddc",
+          "17.200000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=5.5,c=6,d=9.9",
+        "tau": 17.2,
+        "total_ms": 0.24,
+        "read_ms": 0.185,
+        "index_ms": 0.009,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 6,
+        "cands": 20,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 5,
+        "early_stops": 2,
+        "seq_calls": 37,
+        "pos_checks": 97,
+        "returned": 5
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=5.5,c=6,d=9.9",
+        "tau": 17.2,
+        "total_ms": 0.233,
+        "read_ms": 0.183,
+        "index_ms": 0.008,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 6,
+        "cands": 20,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 5,
+        "early_stops": 2,
+        "seq_calls": 37,
+        "pos_checks": 97,
+        "returned": 5
+      }
+    },
+    {
+      "case": "seeded_multi_29",
+      "num_sequences": 4,
+      "gap": [
+        2,
+        3
+      ],
+      "k": 3,
+      "weights": {
+        "a": "1.25",
+        "b": "0.75",
+        "c": "6",
+        "d": "0.1"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "c",
+          "24.000000000",
+          4
+        ],
+        [
+          "a",
+          "7.500000000",
+          6
+        ],
+        [
+          "cd",
+          "6.100000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=6,d=0.1",
+        "tau": 6.1,
+        "total_ms": 0.302,
+        "read_ms": 0.243,
+        "index_ms": 0.012,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.002,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 2,
+        "cands": 16,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 4,
+        "seq_calls": 53,
+        "pos_checks": 79,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=6,d=0.1",
+        "tau": 6.1,
+        "total_ms": 0.256,
+        "read_ms": 0.21,
+        "index_ms": 0.01,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 2,
+        "cands": 16,
+        "pruned_filter": 0,
+        "pruned_global": 5,
+        "pruned_seq": 0,
+        "early_stops": 8,
+        "seq_calls": 29,
+        "pos_checks": 43,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_30",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        5
+      ],
+      "k": 1,
+      "weights": {
+        "a": "0.3",
+        "b": "8",
+        "c": "0.5",
+        "d": "4"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "b",
+          "64.000000000",
+          8
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=8,c=0.5,d=4",
+        "tau": 64.0,
+        "total_ms": 0.334,
+        "read_ms": 0.289,
+        "index_ms": 0.013,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 4,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 2,
+        "pos_checks": 2,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=8,c=0.5,d=4",
+        "tau": 64.0,
+        "total_ms": 0.59,
+        "read_ms": 0.473,
+        "index_ms": 0.025,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 1,
+        "pruned_filter": 3,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 1,
+        "seq_calls": 1,
+        "pos_checks": 1,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_31",
+      "num_sequences": 2,
+      "gap": [
+        2,
+        2
+      ],
+      "k": 2,
+      "weights": {
+        "a": "1",
+        "b": "8",
+        "c": "3",
+        "d": "4"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "b",
+          "8.000000000",
+          1
+        ],
+        [
+          "a",
+          "2.000000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=8,c=3,d=4",
+        "tau": 2.0,
+        "total_ms": 0.437,
+        "read_ms": 0.381,
+        "index_ms": 0.011,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 1,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 5,
+        "pos_checks": 4,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=8,c=3,d=4",
+        "tau": 2.0,
+        "total_ms": 0.42,
+        "read_ms": 0.372,
+        "index_ms": 0.013,
+        "intersect_ms": 0.0,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.0,
+        "peak_ram_mb": 4.949,
+        "feasible_max_len": 1,
+        "cands": 0,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 0,
+        "pos_checks": 0,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_32",
+      "num_sequences": 2,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 3,
+      "weights": {
+        "a": "2.5",
+        "b": "8",
+        "c": "6",
+        "d": "1"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "b",
+          "32.000000000",
+          4
+        ],
+        [
+          "bb",
+          "8.000000000",
+          1
+        ],
+        [
+          "cb",
+          "7.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=8,c=6,d=1",
+        "tau": 7.0,
+        "total_ms": 0.39,
+        "read_ms": 0.307,
+        "index_ms": 0.016,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 30,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 5,
+        "early_stops": 0,
+        "seq_calls": 34,
+        "pos_checks": 93,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=8,c=6,d=1",
+        "tau": 7.0,
+        "total_ms": 0.452,
+        "read_ms": 0.369,
+        "index_ms": 0.015,
+        "intersect_ms": 0.004,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.003,
+        "peak_ram_mb": 4.977,
+        "feasible_max_len": 4,
+        "cands": 18,
+        "pruned_filter": 2,
+        "pruned_global": 2,
+        "pruned_seq": 1,
+        "early_stops": 1,
+        "seq_calls": 23,
+        "pos_checks": 52,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_33",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        1
+      ],
+      "k": 50,
+      "weights": {
+        "a": "1",
+        "b": "0.75",
+        "c": "6",
+        "d": "4"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "d",
+          "4.000000000",
+          1
+        ],
+        [
+          "bd",
+          "2.375000000",
+          1
+        ],
+        [
+          "b",
+          "0.750000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=0.75,c=6,d=4",
+        "tau": 0.0,
+        "total_ms": 0.253,
+        "read_ms": 0.216,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=0.75,c=6,d=4",
+        "tau": 0.0,
+        "total_ms": 0.235,
+        "read_ms": 0.199,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 5,
+        "returned": 3
+      }
+    },
+    {
+      "case": "seeded_multi_34",
+      "num_sequences": 1,
+      "gap": [
+        1,
+        4
+      ],
+      "k": 1,
+      "weights": {
+        "a": "1",
+        "b": "2",
+        "c": "6",
+        "d": "1"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "c",
+          "18.000000000",
+          3
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=2,c=6,d=1",
+        "tau": 18.0,
+        "total_ms": 0.239,
+        "read_ms": 0.211,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 3,
+        "cands": 1,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 1,
+        "pos_checks": 4,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=2,c=6,d=1",
+        "tau": 18.0,
+        "total_ms": 0.382,
+        "read_ms": 0.337,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 3,
+        "cands": 1,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 1,
+        "pos_checks": 4,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_35",
+      "num_sequences": 6,
+      "gap": [
+        1,
+        4
+      ],
+      "k": 10,
+      "weights": {
+        "a": "1.25",
+        "b": "0.75",
+        "c": "0.5",
+        "d": "0.1"
+      },
+      "expected_count": 10,
+      "expected_top": [
+        [
+          "a",
+          "5.000000000",
+          4
+        ],
+        [
+          "c",
+          "4.500000000",
+          9
+        ],
+        [
+          "b",
+          "4.500000000",
+          6
+        ],
+        [
+          "cb",
+          "2.500000000",
+          4
+        ],
+        [
+          "ca",
+          "1.750000000",
+          2
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=0.5,d=0.1",
+        "tau": 1.35,
+        "total_ms": 0.288,
+        "read_ms": 0.214,
+        "index_ms": 0.011,
+        "intersect_ms": 0.005,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.009,
+        "peak_ram_mb": 4.988,
+        "feasible_max_len": 4,
+        "cands": 37,
+        "pruned_filter": 4,
+        "pruned_global": 0,
+        "pruned_seq": 6,
+        "early_stops": 7,
+        "seq_calls": 86,
+        "pos_checks": 250,
+        "returned": 10
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1.25,b=0.75,c=0.5,d=0.1",
+        "tau": 1.35,
+        "total_ms": 0.297,
+        "read_ms": 0.194,
+        "index_ms": 0.011,
+        "intersect_ms": 0.017,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.005,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 4,
+        "cands": 35,
+        "pruned_filter": 4,
+        "pruned_global": 1,
+        "pruned_seq": 8,
+        "early_stops": 6,
+        "seq_calls": 76,
+        "pos_checks": 206,
+        "returned": 10
+      }
+    },
+    {
+      "case": "seeded_multi_36",
+      "num_sequences": 1,
+      "gap": [
+        0,
+        5
+      ],
+      "k": 50,
+      "weights": {
+        "a": "1",
+        "b": "0.75",
+        "c": "6",
+        "d": "4"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "d",
+          "4.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=1,b=0.75,c=6,d=4",
+        "tau": 0.0,
+        "total_ms": 0.257,
+        "read_ms": 0.226,
+        "index_ms": 0.007,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.965,
+        "feasible_max_len": 1,
+        "cands": 1,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 1,
+        "pos_checks": 0,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=1,b=0.75,c=6,d=4",
+        "tau": 0.0,
+        "total_ms": 0.187,
+        "read_ms": 0.168,
+        "index_ms": 0.005,
+        "intersect_ms": 0.0,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.0,
+        "peak_ram_mb": 4.953,
+        "feasible_max_len": 1,
+        "cands": 0,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 0,
+        "pos_checks": 0,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_37",
+      "num_sequences": 1,
+      "gap": [
+        1,
+        2
+      ],
+      "k": 50,
+      "weights": {
+        "a": "2.5",
+        "b": "8",
+        "c": "0.5",
+        "d": "1"
+      },
+      "expected_count": 2,
+      "expected_top": [
+        [
+          "b",
+          "24.000000000",
+          3
+        ],
+        [
+          "bb",
+          "8.000000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=2.5,b=8,c=0.5,d=1",
+        "tau": 0.0,
+        "total_ms": 0.291,
+        "read_ms": 0.246,
+        "index_ms": 0.007,
+        "intersect_ms": 0.002,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 2,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 2,
+        "pos_checks": 7,
+        "returned": 2
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=2.5,b=8,c=0.5,d=1",
+        "tau": 0.0,
+        "total_ms": 0.246,
+        "read_ms": 0.212,
+        "index_ms": 0.007,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.969,
+        "feasible_max_len": 2,
+        "cands": 1,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 1,
+        "pos_checks": 4,
+        "returned": 2
+      }
+    },
+    {
+      "case": "seeded_multi_38",
+      "num_sequences": 3,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 1,
+      "weights": {
+        "a": "0.3",
+        "b": "8",
+        "c": "6",
+        "d": "4"
+      },
+      "expected_count": 1,
+      "expected_top": [
+        [
+          "d",
+          "20.000000000",
+          5
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=8,c=6,d=4",
+        "tau": 20.0,
+        "total_ms": 0.243,
+        "read_ms": 0.211,
+        "index_ms": 0.009,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 3,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 0,
+        "pruned_seq": 2,
+        "early_stops": 2,
+        "seq_calls": 2,
+        "pos_checks": 7,
+        "returned": 1
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=8,c=6,d=4",
+        "tau": 20.0,
+        "total_ms": 0.241,
+        "read_ms": 0.205,
+        "index_ms": 0.011,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.001,
+        "filter_ms": 0.001,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.957,
+        "feasible_max_len": 3,
+        "cands": 4,
+        "pruned_filter": 2,
+        "pruned_global": 2,
+        "pruned_seq": 0,
+        "early_stops": 2,
+        "seq_calls": 2,
+        "pos_checks": 7,
+        "returned": 1
+      }
+    },
+    {
+      "case": "seeded_multi_39",
+      "num_sequences": 1,
+      "gap": [
+        1,
+        1
+      ],
+      "k": 10,
+      "weights": {
+        "a": "0.3",
+        "b": "2",
+        "c": "0.5",
+        "d": "9.9"
+      },
+      "expected_count": 3,
+      "expected_top": [
+        [
+          "a",
+          "0.600000000",
+          2
+        ],
+        [
+          "c",
+          "0.500000000",
+          1
+        ],
+        [
+          "aa",
+          "0.300000000",
+          1
+        ]
+      ],
+      "mismatches": [],
+      "dfom_full_wmax": {
+        "mode": "dfom_full",
+        "bound": "wmax",
+        "compress": true,
+        "util": "a=0.3,b=2,c=0.5,d=9.9",
+        "tau": 0.0,
+        "total_ms": 0.247,
+        "read_ms": 0.21,
+        "index_ms": 0.007,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.961,
+        "feasible_max_len": 2,
+        "cands": 5,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 5,
+        "pos_checks": 10,
+        "returned": 3
+      },
+      "dfom_full_h": {
+        "mode": "dfom_full",
+        "bound": "h",
+        "compress": true,
+        "util": "a=0.3,b=2,c=0.5,d=9.9",
+        "tau": 0.0,
+        "total_ms": 0.24,
+        "read_ms": 0.206,
+        "index_ms": 0.006,
+        "intersect_ms": 0.001,
+        "bound_ms": 0.0,
+        "filter_ms": 0.0,
+        "gen_ms": 0.001,
+        "peak_ram_mb": 4.988,
+        "feasible_max_len": 2,
+        "cands": 4,
+        "pruned_filter": 0,
+        "pruned_global": 0,
+        "pruned_seq": 0,
+        "early_stops": 0,
+        "seq_calls": 4,
+        "pos_checks": 7,
+        "returned": 3
+      }
+    }
+  ]
+}

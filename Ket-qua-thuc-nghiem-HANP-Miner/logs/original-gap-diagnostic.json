@@ -1,0 +1,136 @@
+{
+  "source_sha256": "421d6ea00aaa9e99e681ba82a9567fa58edba241cb719245373dc257f9a5db1b",
+  "change": "exclude child indices j >= strlen(S)",
+  "cases": [
+    {
+      "test": 1,
+      "gap": [
+        0,
+        0
+      ],
+      "cutoff": 12,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 2,
+      "gap": [
+        0,
+        3
+      ],
+      "cutoff": 12,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 3,
+      "gap": [
+        1,
+        5
+      ],
+      "cutoff": 6,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 4,
+      "gap": [
+        0,
+        0
+      ],
+      "cutoff": 12,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 5,
+      "gap": [
+        0,
+        3
+      ],
+      "cutoff": 12,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 6,
+      "gap": [
+        0,
+        3
+      ],
+      "cutoff": 14,
+      "original_match": false,
+      "clip_match": true,
+      "before_extra": {
+        "ct": {
+          "exact_pau": "10",
+          "exact_support": 2
+        },
+        "gct": {
+          "exact_pau": "32/3",
+          "exact_support": 2
+        },
+        "tct": {
+          "exact_pau": "28/3",
+          "exact_support": 2
+        }
+      },
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 7,
+      "gap": [
+        1,
+        5
+      ],
+      "cutoff": 9,
+      "original_match": false,
+      "clip_match": true,
+      "before_extra": {
+        "gct": {
+          "exact_pau": "16/3",
+          "exact_support": 1
+        },
+        "ggt": {
+          "exact_pau": "16/3",
+          "exact_support": 1
+        },
+        "tt": {
+          "exact_pau": "8",
+          "exact_support": 2
+        }
+      },
+      "after_extra": [],
+      "after_missing": []
+    },
+    {
+      "test": 8,
+      "gap": [
+        0,
+        3
+      ],
+      "cutoff": 12,
+      "original_match": true,
+      "clip_match": true,
+      "before_extra": {},
+      "after_extra": [],
+      "after_missing": []
+    }
+  ]
+}
