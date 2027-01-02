@@ -2,10 +2,12 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <queue>
 #include <sstream>
 #include <string>
@@ -24,14 +26,24 @@ enum class RunMode {
     DFOM_FULL
 };
 
+enum class BoundMode {
+    WMAX,
+    H
+};
+
+bool compress_seq_supps = true;
+
 struct SeqSupp {
     int seq_id;
     int supp;
 };
 
 class SeqSupportReader {
+    bool compressed;
     vector<unsigned char>::const_iterator current;
     vector<unsigned char>::const_iterator end;
+    vector<SeqSupp>::const_iterator raw_cur;
+    vector<SeqSupp>::const_iterator raw_end;
     int seq_id = 0;
 
     unsigned read_integer() {
@@ -45,15 +57,21 @@ class SeqSupportReader {
     }
 
 public:
-    explicit SeqSupportReader(const vector<unsigned char> &bytes)
-        : current(bytes.begin()), end(bytes.end()) {}
+    SeqSupportReader(const vector<unsigned char> &bytes, const vector<SeqSupp> &raw, bool is_compressed)
+        : compressed(is_compressed),
+          current(bytes.begin()), end(bytes.end()),
+          raw_cur(raw.begin()), raw_end(raw.end()) {}
 
     bool has_next() const {
-        return current != end;
+        return compressed ? (current != end) : (raw_cur != raw_end);
     }
 
     bool next(SeqSupp &entry) {
         if (!has_next()) return false;
+        if (!compressed) {
+            entry = *raw_cur++;
+            return true;
+        }
         seq_id += (int)read_integer();
         entry = {seq_id, (int)read_integer()};
         return true;
@@ -62,21 +80,27 @@ public:
 
 struct SeqSupports {
     vector<unsigned char> bytes;
+    vector<SeqSupp> raw_entries;
     int last_seq_id = 0;
 
     void clear() {
         bytes.clear();
+        raw_entries.clear();
         last_seq_id = 0;
     }
 
     void append(int seq_id, int support) {
+        if (!compress_seq_supps) {
+            raw_entries.push_back({seq_id, support});
+            return;
+        }
         append_integer((unsigned)(seq_id - last_seq_id));
         append_integer((unsigned)support);
         last_seq_id = seq_id;
     }
 
     SeqSupportReader reader() const {
-        return SeqSupportReader(bytes);
+        return SeqSupportReader(bytes, raw_entries, compress_seq_supps);
     }
 
 private:
@@ -92,7 +116,7 @@ private:
 struct LevelPattern {
     string pattern;
     int total_supp;
-    double util_sum;
+    unsigned __int128 util_sum_num;
     SeqSupports seq_supps;
 };
 
@@ -105,28 +129,45 @@ struct Candidate {
 struct TopKItem {
     string pattern;
     int support;
+    unsigned __int128 au_q; // Exact quantized PAU in units of 1e-9
     double avg_util;
 };
 
-// Quantize average-utility to 1e-9 precision so 0.3+0.3+0.3 == 0.9 and
-// strict weak ordering holds cleanly in priority_queue and sort.
-inline double quantize_au(long long supp, double util_sum, int len) {
-    long double raw = ((long double)supp * (long double)util_sum) / (long double)len;
-    return (double)(roundl(raw * 1e9L) * 1e-9L);
+constexpr unsigned __int128 AU_SCALE = 1000000000ULL;
+unsigned __int128 weight_scale = 1;
+
+// Exact 9-decimal rounding with half rounded up for positive rational values:
+// PAU = (supp * util_sum_num) / (len * weight_scale)
+inline unsigned __int128 quantize_au_q(unsigned long long supp, unsigned __int128 util_sum_num, int len) {
+    unsigned __int128 num = (unsigned __int128)supp * util_sum_num * AU_SCALE;
+    unsigned __int128 den = (unsigned __int128)len * weight_scale;
+    return (2 * num + den) / (2 * den);
 }
 
-// Min-heap comparator: worst item (lowest avg_util; on tie, lowest support;
+inline double au_q_to_double(unsigned __int128 q) {
+    return (double)((long double)q * 1e-9L);
+}
+
+inline string format_au_q(unsigned __int128 q) {
+    unsigned long long whole = (unsigned long long)(q / AU_SCALE);
+    unsigned long long frac = (unsigned long long)(q % AU_SCALE);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%llu.%09llu", whole, frac);
+    return string(buf);
+}
+
+// Min-heap comparator: worst item (lowest au_q; on tie, lowest support;
 // on tie, lexicographically largest pattern) sits on top.
 struct WorseOnTop {
     bool operator()(const TopKItem &a, const TopKItem &b) const {
-        if (a.avg_util != b.avg_util) return a.avg_util > b.avg_util;
+        if (a.au_q != b.au_q) return a.au_q > b.au_q;
         if (a.support != b.support) return a.support > b.support;
         return a.pattern < b.pattern;
     }
 };
 
 inline bool is_better_item(const TopKItem &cand, const TopKItem &worst) {
-    if (cand.avg_util != worst.avg_util) return cand.avg_util > worst.avg_util;
+    if (cand.au_q != worst.au_q) return cand.au_q > worst.au_q;
     if (cand.support != worst.support) return cand.support > worst.support;
     return cand.pattern < worst.pattern;
 }
@@ -150,22 +191,37 @@ struct Metrics {
     double read_ms = 0.0;
     double index_ms = 0.0;
     double intersect_ms = 0.0;
+    double bound_ms = 0.0;
+    double filter_ms = 0.0;
+    double gen_ms = 0.0;
     double peak_ram_mb = 0.0;
     long long candidates_generated = 0;
+    long long pruned_filter = 0;
     long long pruned_global = 0;
     long long pruned_seq = 0;
     long long early_stops = 0;
     long long seq_counter_calls = 0;
     long long pos_checks = 0;
+    long long bound_checks = 0;
+    long long bound_h_tighter = 0;
+    long long bound_equal = 0;
+    long long bound_extra_pruned = 0;
+    double bound_ratio_sum = 0.0;
+    double bound_ratio_min = 1.0;
+    double bound_ratio_max = 1.0;
 };
 
 // Database & parameters
 vector<string> sDB;
 int max_seq_len = 0;
+int feasible_max_len = 0;
 int mingap = 0, maxgap = 0, top_k = 10;
 RunMode run_mode = RunMode::DFOM_FULL;
+BoundMode bound_mode = BoundMode::WMAX;
 bool quiet_mode = false;
 bool json_mode = false;
+bool detail_timers = false;
+bool bound_stats_mode = false;
 string trace_pattern = "";
 int trace_seq = -1;
 int trace_max_nodes = 300;
@@ -174,12 +230,17 @@ int trace_focus_occ = -1;
 int trace_max_occ = 2000;
 bool use_minau_mode = false;
 double minau_threshold = 0.0;
+string minau_str = "";
+unsigned __int128 minau_q = 0;
 string util_spec = "dna";
 
 // Utility table & active max utility in current database
 double utility_val[256] = {0.0};
+uint64_t raw_util_num[256] = {0};
+int raw_util_dec[256] = {0};
+unsigned __int128 utility_num[256] = {0};
 double max_util = 0.0;
-constexpr double PRUNE_EPS = 1e-9;
+unsigned __int128 max_util_num = 0;
 
 // Compact alphabet & position index
 int char_to_id[256];
@@ -196,11 +257,48 @@ priority_queue<TopKItem, vector<TopKItem>, WorseOnTop> topk_heap;
 vector<TopKItem> minau_results;
 Metrics metrics;
 
-inline void set_char_util(char c, double v, bool case_insensitive) {
-    utility_val[(unsigned char)c] = v;
+bool parse_decimal_str(const string &raw, uint64_t &num, int &dec, double &as_double) {
+    string s = raw;
+    size_t p1 = s.find_first_not_of(" \t\r\n");
+    if (p1 == string::npos) return false;
+    size_t p2 = s.find_last_not_of(" \t\r\n");
+    s = s.substr(p1, p2 - p1 + 1);
+    if (s.empty()) return false;
+    if (s[0] == '+') s = s.substr(1);
+    if (s.empty() || s[0] == '-') return false;
+
+    size_t dot = s.find('.');
+    string int_part = (dot == string::npos) ? s : s.substr(0, dot);
+    string frac_part = (dot == string::npos) ? "" : s.substr(dot + 1);
+    if (frac_part.find('.') != string::npos) return false;
+    if (int_part.empty() && frac_part.empty()) return false;
+    for (char c : int_part) if (!isdigit((unsigned char)c)) return false;
+    for (char c : frac_part) if (!isdigit((unsigned char)c)) return false;
+
+    while (!frac_part.empty() && frac_part.back() == '0') frac_part.pop_back();
+    if (frac_part.size() > 12) return false;
+
+    string combined = (int_part.empty() ? "0" : int_part) + frac_part;
+    try {
+        num = stoull(combined);
+        as_double = stod(s);
+    } catch (...) {
+        return false;
+    }
+    dec = (int)frac_part.size();
+    return num > 0;
+}
+
+inline void set_char_util_parsed(char c, uint64_t num, int dec, double v, bool case_insensitive) {
+    auto assign_one = [&](unsigned char uc) {
+        utility_val[uc] = v;
+        raw_util_num[uc] = num;
+        raw_util_dec[uc] = dec;
+    };
+    assign_one((unsigned char)c);
     if (case_insensitive) {
-        utility_val[(unsigned char)tolower((unsigned char)c)] = v;
-        utility_val[(unsigned char)toupper((unsigned char)c)] = v;
+        assign_one((unsigned char)tolower((unsigned char)c));
+        assign_one((unsigned char)toupper((unsigned char)c));
     }
 }
 
@@ -221,12 +319,16 @@ bool parse_kv_pairs(const string &text, bool case_insensitive) {
         if (sep == string::npos) return false;
         size_t val_pos = tok.find_first_not_of("=: \t", sep);
         if (val_pos == string::npos) return false;
-        double val = stod(tok.substr(val_pos));
-        if (val <= 0.0) {
-            cerr << "Error: utility weight must be > 0 for '" << key << "'" << endl;
+        size_t val_end = tok.find_last_not_of(" \t\r\n");
+        string val_str = tok.substr(val_pos, val_end - val_pos + 1);
+        uint64_t num = 0;
+        int dec = 0;
+        double val = 0.0;
+        if (!parse_decimal_str(val_str, num, dec, val) || val <= 0.0) {
+            cerr << "Error: utility weight must be a positive decimal for '" << key << "'" << endl;
             exit(1);
         }
-        set_char_util(key, val, case_insensitive);
+        set_char_util_parsed(key, num, dec, val, case_insensitive);
         loaded++;
     }
     return loaded > 0;
@@ -234,33 +336,38 @@ bool parse_kv_pairs(const string &text, bool case_insensitive) {
 
 void init_utility(const string &spec) {
     fill(begin(utility_val), end(utility_val), 0.0);
+    fill(begin(raw_util_num), end(raw_util_num), 0);
+    fill(begin(raw_util_dec), end(raw_util_dec), 0);
+    fill(begin(utility_num), end(utility_num), 0);
     if (spec == "dna") {
         // Default HANP-Miner DNA weights (Knowledge-Based Systems 2021)
-        set_char_util('a', 3.0, true);
-        set_char_util('g', 6.0, true);
-        set_char_util('c', 6.0, true);
-        set_char_util('t', 4.0, true);
+        set_char_util_parsed('a', 3, 0, 3.0, true);
+        set_char_util_parsed('g', 6, 0, 6.0, true);
+        set_char_util_parsed('c', 6, 0, 6.0, true);
+        set_char_util_parsed('t', 4, 0, 4.0, true);
         return;
     }
     if (spec == "sales" || spec == "baby") {
         // HANP-Miner Section 5.7(b) BABYSALE weights
-        set_char_util('a', 1.0, true);
-        set_char_util('b', 2.0, true);
-        set_char_util('c', 0.3, true);
-        set_char_util('d', 1.0, true);
-        set_char_util('e', 5.0, true);
-        set_char_util('f', 2.0, true);
+        set_char_util_parsed('a', 1, 0, 1.0, true);
+        set_char_util_parsed('b', 2, 0, 2.0, true);
+        set_char_util_parsed('c', 3, 1, 0.3, true);
+        set_char_util_parsed('d', 1, 0, 1.0, true);
+        set_char_util_parsed('e', 5, 0, 5.0, true);
+        set_char_util_parsed('f', 2, 0, 2.0, true);
         return;
     }
     if (spec == "protein") {
         // HANP-Miner protein weights (from HANP-Miner.cpp lines 197-216)
-        const pair<char, double> pw[] = {
-            {'a', 0.5}, {'c', 0.9}, {'d', 0.7}, {'e', 0.5}, {'f', 0.5},
-            {'g', 0.7}, {'h', 0.8}, {'i', 0.5}, {'k', 0.5}, {'l', 0.5},
-            {'m', 0.8}, {'n', 0.6}, {'p', 0.6}, {'q', 0.7}, {'r', 0.6},
-            {'s', 0.5}, {'t', 0.5}, {'v', 0.8}, {'w', 0.8}, {'y', 0.6}
+        const tuple<char, uint64_t, int, double> pw[] = {
+            {'a', 5, 1, 0.5}, {'c', 9, 1, 0.9}, {'d', 7, 1, 0.7}, {'e', 5, 1, 0.5}, {'f', 5, 1, 0.5},
+            {'g', 7, 1, 0.7}, {'h', 8, 1, 0.8}, {'i', 5, 1, 0.5}, {'k', 5, 1, 0.5}, {'l', 5, 1, 0.5},
+            {'m', 8, 1, 0.8}, {'n', 6, 1, 0.6}, {'p', 6, 1, 0.6}, {'q', 7, 1, 0.7}, {'r', 6, 1, 0.6},
+            {'s', 5, 1, 0.5}, {'t', 5, 1, 0.5}, {'v', 8, 1, 0.8}, {'w', 8, 1, 0.8}, {'y', 6, 1, 0.6}
         };
-        for (auto &kv : pw) set_char_util(kv.first, kv.second, true);
+        for (const auto &kv : pw) {
+            set_char_util_parsed(get<0>(kv), get<1>(kv), get<2>(kv), get<3>(kv), true);
+        }
         return;
     }
 
@@ -282,33 +389,71 @@ void init_utility(const string &spec) {
     }
 }
 
-inline double get_tau() {
-    if (use_minau_mode) return minau_threshold;
-    if ((int)topk_heap.size() < top_k) return 0.0;
-    return topk_heap.top().avg_util;
+inline unsigned __int128 get_tau_q() {
+    if (use_minau_mode) return minau_q;
+    if ((int)topk_heap.size() < top_k) return 0;
+    return topk_heap.top().au_q;
 }
 
-// Sound AUUB survival test: returns true iff a pattern with support upper-bound
-// `supp_ub` (or exact support) can reach or generate descendants reaching `tau`.
-inline bool can_reach_tau(long long supp_ub, double tau) {
-    if (supp_ub <= 0) return false;
-    if (use_minau_mode) {
-        return ((double)supp_ub * max_util + PRUNE_EPS) >= tau;
+inline void record_bound_comparison(long long supp_ub, unsigned __int128 util_sum_num, int len, unsigned __int128 tau_q) {
+    if (!bound_stats_mode || supp_ub <= 0 || len <= 0 || feasible_max_len <= 0 || len > feasible_max_len) return;
+    unsigned __int128 ub_wmax_q = quantize_au_q((unsigned long long)supp_ub, max_util_num, 1);
+    unsigned __int128 branch_w = util_sum_num + (unsigned __int128)(feasible_max_len - len) * max_util_num;
+    unsigned __int128 ub_h_q = quantize_au_q((unsigned long long)supp_ub, branch_w, feasible_max_len);
+    metrics.bound_checks++;
+    if (ub_h_q < ub_wmax_q) {
+        metrics.bound_h_tighter++;
+    } else if (ub_h_q == ub_wmax_q) {
+        metrics.bound_equal++;
     }
-    if ((int)topk_heap.size() < top_k) return true;
-    return ((double)supp_ub * max_util + PRUNE_EPS) >= tau;
+    if ((use_minau_mode || (int)topk_heap.size() >= top_k) && ub_h_q < tau_q && ub_wmax_q >= tau_q) {
+        metrics.bound_extra_pruned++;
+    }
+    double ratio = (double)((long double)branch_w / ((long double)feasible_max_len * (long double)max_util_num));
+    if (metrics.bound_checks == 1) {
+        metrics.bound_ratio_min = ratio;
+        metrics.bound_ratio_max = ratio;
+    } else {
+        if (ratio < metrics.bound_ratio_min) metrics.bound_ratio_min = ratio;
+        if (ratio > metrics.bound_ratio_max) metrics.bound_ratio_max = ratio;
+    }
+    metrics.bound_ratio_sum += ratio;
 }
 
-inline void update_topk(const string &pattern, int supp, double util_sum) {
+// Candidate-only PAU bound test: returns true iff P itself can reach tau_q.
+inline bool can_reach_tau_cand(long long supp_ub, unsigned __int128 util_sum_num, int len, unsigned __int128 tau_q) {
+    if (supp_ub <= 0) return false;
+    if (!use_minau_mode && (int)topk_heap.size() < top_k) return true;
+    return quantize_au_q((unsigned long long)supp_ub, util_sum_num, len) >= tau_q;
+}
+
+// Sound branch AUUB survival test: returns true iff P or any contiguous extension
+// up to feasible_max_len H can reach or tie tau_q.
+inline bool can_reach_tau_branch(long long supp_ub, unsigned __int128 util_sum_num, int len, unsigned __int128 tau_q) {
+    if (supp_ub <= 0) return false;
+    if (bound_stats_mode) {
+        record_bound_comparison(supp_ub, util_sum_num, len, tau_q);
+    }
+    if (!use_minau_mode && (int)topk_heap.size() < top_k) return true;
+    if (bound_mode == BoundMode::WMAX) {
+        return quantize_au_q((unsigned long long)supp_ub, max_util_num, 1) >= tau_q;
+    }
+    if (len > feasible_max_len) return false;
+    unsigned __int128 branch_w = util_sum_num + (unsigned __int128)(feasible_max_len - len) * max_util_num;
+    return quantize_au_q((unsigned long long)supp_ub, branch_w, feasible_max_len) >= tau_q;
+}
+
+inline void update_topk(const string &pattern, int supp, unsigned __int128 util_sum_num) {
     if (supp <= 0) return;
-    double au = quantize_au(supp, util_sum, (int)pattern.size());
+    unsigned __int128 au_q = quantize_au_q((unsigned long long)supp, util_sum_num, (int)pattern.size());
+    double au = au_q_to_double(au_q);
     if (use_minau_mode) {
-        if (au + PRUNE_EPS >= minau_threshold) {
-            minau_results.push_back(TopKItem{pattern, supp, au});
+        if (au_q >= minau_q) {
+            minau_results.push_back(TopKItem{pattern, supp, au_q, au});
         }
         return;
     }
-    TopKItem item{pattern, supp, au};
+    TopKItem item{pattern, supp, au_q, au};
     if ((int)topk_heap.size() < top_k) {
         topk_heap.push(move(item));
     } else if (is_better_item(item, topk_heap.top())) {
@@ -338,17 +483,40 @@ void read_database(const char *filename) {
         sDB.push_back(move(line));
     }
 
+    int max_dec = 0;
     max_util = 0.0;
     for (int c = 0; c < 256; c++) {
         if (present[c]) {
-            if (utility_val[c] <= 0.0) {
+            if (raw_util_num[c] == 0 || utility_val[c] <= 0.0) {
                 cerr << "Error: character '" << (char)c << "' (ASCII " << c
                      << ") in dataset has no utility weight in '" << util_spec
                      << "'. Pass --util sales | protein | " << (char)c << "=1,..." << endl;
                 exit(1);
             }
+            if (raw_util_dec[c] > max_dec) max_dec = raw_util_dec[c];
             if (utility_val[c] > max_util) max_util = utility_val[c];
         }
+    }
+
+    weight_scale = 1;
+    for (int i = 0; i < max_dec; i++) weight_scale *= 10;
+
+    max_util_num = 0;
+    for (int c = 0; c < 256; c++) {
+        if (raw_util_num[c] > 0) {
+            unsigned __int128 factor = 1;
+            for (int d = raw_util_dec[c]; d < max_dec; d++) factor *= 10;
+            utility_num[c] = (unsigned __int128)raw_util_num[c] * factor;
+            if (present[c] && utility_num[c] > max_util_num) {
+                max_util_num = utility_num[c];
+            }
+        }
+    }
+
+    if (max_seq_len > 0) {
+        feasible_max_len = 1 + (max_seq_len - 1) / (mingap + 1);
+    } else {
+        feasible_max_len = 0;
     }
 }
 
@@ -633,16 +801,23 @@ int count_dfom_indexed(int seq_id, const int *pids, int m) {
 // ============================================================================
 // AUUB-QMSP Filtering & Prefix-Suffix Join Candidate Generation
 // ============================================================================
-void qmsp_auub_filter(vector<LevelPattern> &level_pats) {
-    double tau = get_tau();
+void qmsp_auub_filter(vector<LevelPattern> &level_pats, int pat_len) {
+    auto tf0 = Clock::now();
+    unsigned __int128 tau_q = get_tau_q();
     size_t write_idx = 0;
     for (size_t i = 0; i < level_pats.size(); i++) {
-        if (can_reach_tau(level_pats[i].total_supp, tau)) {
+        if (can_reach_tau_branch(level_pats[i].total_supp, level_pats[i].util_sum_num, pat_len, tau_q)) {
             if (write_idx != i) level_pats[write_idx] = move(level_pats[i]);
             write_idx++;
+        } else {
+            metrics.pruned_filter++;
         }
     }
     level_pats.resize(write_idx);
+    auto tf1 = Clock::now();
+    double dt = chrono::duration<double, milli>(tf1 - tf0).count();
+    metrics.filter_ms += dt;
+    metrics.bound_ms += dt;
 }
 
 int binary_search_prefix(const vector<LevelPattern> &prev, int prefix_len, const string &key) {
@@ -716,7 +891,7 @@ void init_level1(vector<LevelPattern> &curr_level) {
             LevelPattern lp;
             lp.pattern.assign(1, ch);
             lp.total_supp = 0;
-            lp.util_sum = utility_val[(unsigned char)ch];
+            lp.util_sum_num = utility_num[(unsigned char)ch];
             for (int sid = 0; sid < nseq; sid++) {
                 int c = (int)pos_idx[sid][cid].size();
                 if (c > 0) {
@@ -725,7 +900,7 @@ void init_level1(vector<LevelPattern> &curr_level) {
                 }
             }
             if (lp.total_supp > 0) {
-                update_topk(lp.pattern, lp.total_supp, lp.util_sum);
+                update_topk(lp.pattern, lp.total_supp, lp.util_sum_num);
                 curr_level.push_back(move(lp));
             }
         }
@@ -741,8 +916,8 @@ void init_level1(vector<LevelPattern> &curr_level) {
                 LevelPattern lp;
                 lp.pattern.assign(1, (char)c);
                 lp.total_supp = counter[c];
-                lp.util_sum = utility_val[c];
-                update_topk(lp.pattern, lp.total_supp, lp.util_sum);
+                lp.util_sum_num = utility_num[c];
+                update_topk(lp.pattern, lp.total_supp, lp.util_sum_num);
                 curr_level.push_back(move(lp));
             }
         }
@@ -753,6 +928,10 @@ void init_level1(vector<LevelPattern> &curr_level) {
 // Main Top-K High Average-Utility Mining Loop
 // ============================================================================
 void mine_topk_hanp() {
+    if (sDB.empty() || max_seq_len == 0) {
+        return;
+    }
+
     bool use_index = (run_mode == RunMode::DFOM_IDX || run_mode == RunMode::DFOM_BOUND || run_mode == RunMode::DFOM_FULL);
     bool use_bounds = (run_mode == RunMode::DFOM_BOUND || run_mode == RunMode::DFOM_FULL);
     bool use_early_stop = (run_mode == RunMode::DFOM_FULL);
@@ -773,10 +952,17 @@ void mine_topk_hanp() {
     int nseq = (int)sDB.size();
 
     while (!curr_level.empty()) {
-        qmsp_auub_filter(curr_level);
+        if (bound_mode == BoundMode::H && level >= feasible_max_len) {
+            break;
+        }
+
+        qmsp_auub_filter(curr_level, level);
         if (curr_level.empty()) break;
 
+        auto tg0 = Clock::now();
         gen_candidates(curr_level, level, candidates);
+        auto tg1 = Clock::now();
+        metrics.gen_ms += chrono::duration<double, milli>(tg1 - tg0).count();
         if (candidates.empty()) break;
 
         metrics.candidates_generated += (long long)candidates.size();
@@ -786,15 +972,24 @@ void mine_topk_hanp() {
         if ((int)pat_ids.size() < pat_len) pat_ids.resize(pat_len);
 
         for (const Candidate &cand : candidates) {
-            double tau = get_tau();
+            unsigned __int128 tau_q = get_tau_q();
             const LevelPattern &A = curr_level[cand.idxA];
             const LevelPattern &B = curr_level[cand.idxB];
-            double cand_util_sum = A.util_sum + utility_val[(unsigned char)cand.pattern.back()];
+            unsigned __int128 cand_util_sum_num = A.util_sum_num + utility_num[(unsigned char)cand.pattern.back()];
 
             if (use_bounds) {
                 // Global AUUB check before intersecting per-sequence lists
                 int u_global = min(A.total_supp, B.total_supp);
-                if (!can_reach_tau(u_global, tau)) {
+                bool pass_global;
+                if (detail_timers) {
+                    auto tb0 = Clock::now();
+                    pass_global = can_reach_tau_branch(u_global, cand_util_sum_num, pat_len, tau_q);
+                    auto tb1 = Clock::now();
+                    metrics.bound_ms += chrono::duration<double, milli>(tb1 - tb0).count();
+                } else {
+                    pass_global = can_reach_tau_branch(u_global, cand_util_sum_num, pat_len, tau_q);
+                }
+                if (!pass_global) {
                     metrics.pruned_global++;
                     continue;
                 }
@@ -824,7 +1019,16 @@ void mine_topk_hanp() {
                 auto ti1 = Clock::now();
                 metrics.intersect_ms += chrono::duration<double, milli>(ti1 - ti0).count();
 
-                if (!can_reach_tau(u_seq, tau)) {
+                bool pass_seq;
+                if (detail_timers) {
+                    auto tb0 = Clock::now();
+                    pass_seq = can_reach_tau_branch(u_seq, cand_util_sum_num, pat_len, tau_q);
+                    auto tb1 = Clock::now();
+                    metrics.bound_ms += chrono::duration<double, milli>(tb1 - tb0).count();
+                } else {
+                    pass_seq = can_reach_tau_branch(u_seq, cand_util_sum_num, pat_len, tau_q);
+                }
+                if (!pass_seq) {
                     metrics.pruned_seq++;
                     continue;
                 }
@@ -848,22 +1052,46 @@ void mine_topk_hanp() {
                         cur_seq_supps.append(entry.seq_id, s);
                     }
                     rem_ub -= entry.supp;
-                    if (use_early_stop && common.has_next() && !can_reach_tau(acc_supp + rem_ub, tau)) {
-                        metrics.early_stops++;
-                        stopped = true;
-                        break;
+                    if (use_early_stop && common.has_next()) {
+                        bool can_continue;
+                        if (detail_timers) {
+                            auto tb0 = Clock::now();
+                            can_continue = can_reach_tau_branch(acc_supp + rem_ub, cand_util_sum_num, pat_len, tau_q);
+                            auto tb1 = Clock::now();
+                            metrics.bound_ms += chrono::duration<double, milli>(tb1 - tb0).count();
+                        } else {
+                            can_continue = can_reach_tau_branch(acc_supp + rem_ub, cand_util_sum_num, pat_len, tau_q);
+                        }
+                        if (!can_continue) {
+                            metrics.early_stops++;
+                            stopped = true;
+                            break;
+                        }
                     }
                 }
 
                 if (!stopped && acc_supp > 0) {
-                    update_topk(cand.pattern, acc_supp, cand_util_sum);
-                    if (can_reach_tau(acc_supp, get_tau())) {
-                        LevelPattern lp;
-                        lp.pattern = cand.pattern;
-                        lp.total_supp = acc_supp;
-                        lp.util_sum = cand_util_sum;
-                        lp.seq_supps = cur_seq_supps;
-                        next_level.push_back(move(lp));
+                    if (can_reach_tau_cand(acc_supp, cand_util_sum_num, pat_len, get_tau_q())) {
+                        update_topk(cand.pattern, acc_supp, cand_util_sum_num);
+                    }
+                    if (bound_mode != BoundMode::H || pat_len < feasible_max_len) {
+                        bool keep_branch;
+                        if (detail_timers) {
+                            auto tb0 = Clock::now();
+                            keep_branch = can_reach_tau_branch(acc_supp, cand_util_sum_num, pat_len, get_tau_q());
+                            auto tb1 = Clock::now();
+                            metrics.bound_ms += chrono::duration<double, milli>(tb1 - tb0).count();
+                        } else {
+                            keep_branch = can_reach_tau_branch(acc_supp, cand_util_sum_num, pat_len, get_tau_q());
+                        }
+                        if (keep_branch) {
+                            LevelPattern lp;
+                            lp.pattern = cand.pattern;
+                            lp.total_supp = acc_supp;
+                            lp.util_sum_num = cand_util_sum_num;
+                            lp.seq_supps = move(cur_seq_supps);
+                            next_level.push_back(move(lp));
+                        }
                     }
                 }
             } else {
@@ -895,12 +1123,15 @@ void mine_topk_hanp() {
                 }
 
                 if (occnum > 0) {
-                    update_topk(cand.pattern, occnum, cand_util_sum);
-                    if (can_reach_tau(occnum, get_tau())) {
+                    if (can_reach_tau_cand(occnum, cand_util_sum_num, pat_len, get_tau_q())) {
+                        update_topk(cand.pattern, occnum, cand_util_sum_num);
+                    }
+                    if ((bound_mode != BoundMode::H || pat_len < feasible_max_len) &&
+                        can_reach_tau_branch(occnum, cand_util_sum_num, pat_len, get_tau_q())) {
                         LevelPattern lp;
                         lp.pattern = cand.pattern;
                         lp.total_supp = occnum;
-                        lp.util_sum = cand_util_sum;
+                        lp.util_sum_num = cand_util_sum_num;
                         next_level.push_back(move(lp));
                     }
                 }
@@ -1413,10 +1644,21 @@ void run_trace_mode(const char *filename) {
     cout << "}" << endl;
 }
 
+const char *bound_name(BoundMode b) {
+    return (b == BoundMode::H) ? "h" : "wmax";
+}
+
+BoundMode parse_bound(const string &b) {
+    if (b == "wmax") return BoundMode::WMAX;
+    if (b == "h" || b == "H") return BoundMode::H;
+    cerr << "Unknown bound: " << b << " (expected wmax|h)" << endl;
+    exit(1);
+}
+
 int main(int argc, const char *argv[]) {
     if (argc < 5) {
         cout << "Usage: " << argv[0]
-             << " <file> <mingap> <maxgap> <k> [mode] [--util <dna|sales|protein|file|a=3,...>] [--quiet] [--json] [--trace <pattern> --seq <idx> --max-nodes <n> --focus-pos <pos>]" << endl;
+             << " <file> <mingap> <maxgap> <k> [mode] [--util <dna|sales|protein|file|a=3,...>] [--bound <wmax|h>] [--no-compress] [--detail-timers] [--bound-stats] [--quiet] [--json] [--trace <pattern> --seq <idx> --max-nodes <n> --focus-pos <pos>]" << endl;
         cout << "Modes: netgap | dfom_seq | dfom_idx | dfom_bound | dfom_full (default)" << endl;
         return 1;
     }
@@ -1426,12 +1668,31 @@ int main(int argc, const char *argv[]) {
     maxgap = atoi(argv[3]);
     top_k = atoi(argv[4]);
 
+    if (mingap < 0 || maxgap < mingap) {
+        cerr << "Error: require 0 <= mingap <= maxgap" << endl;
+        return 1;
+    }
+
     for (int i = 5; i < argc; i++) {
         string arg = argv[i];
         if (arg == "--quiet" || arg == "-q") {
             quiet_mode = true;
         } else if (arg == "--json") {
             json_mode = true;
+        } else if (arg == "--detail-timers") {
+            detail_timers = true;
+        } else if (arg == "--bound-stats") {
+            bound_stats_mode = true;
+        } else if (arg == "--no-compress") {
+            compress_seq_supps = false;
+        } else if (arg == "--compress") {
+            compress_seq_supps = true;
+        } else if (arg == "--bound") {
+            if (i + 1 >= argc) {
+                cerr << "Error: --bound requires an argument (wmax|h)" << endl;
+                return 1;
+            }
+            bound_mode = parse_bound(argv[++i]);
         } else if (arg == "--util" || arg == "-u") {
             if (i + 1 >= argc) {
                 cerr << "Error: --util requires an argument" << endl;
@@ -1474,7 +1735,8 @@ int main(int argc, const char *argv[]) {
                 return 1;
             }
             use_minau_mode = true;
-            minau_threshold = stod(argv[++i]);
+            minau_str = argv[++i];
+            minau_threshold = stod(minau_str);
         } else {
             run_mode = parse_mode(arg);
         }
@@ -1484,9 +1746,18 @@ int main(int argc, const char *argv[]) {
         cerr << "Error: k must be > 0" << endl;
         return 1;
     }
-    if (use_minau_mode && minau_threshold <= 0.0) {
-        cerr << "Error: minau must be > 0" << endl;
-        return 1;
+    if (use_minau_mode) {
+        uint64_t mnum = 0;
+        int mdec = 0;
+        double mdbl = 0.0;
+        if (!parse_decimal_str(minau_str, mnum, mdec, mdbl) || mdbl <= 0.0) {
+            cerr << "Error: minau must be a positive decimal number" << endl;
+            return 1;
+        }
+        unsigned __int128 mscale = 1;
+        for (int i = 0; i < mdec; i++) mscale *= 10;
+        unsigned __int128 num = (unsigned __int128)mnum * AU_SCALE;
+        minau_q = (2 * num + mscale) / (2 * mscale);
     }
 
     init_utility(util_spec);
@@ -1503,7 +1774,8 @@ int main(int argc, const char *argv[]) {
 
     mine_topk_hanp();
 
-    double final_tau = get_tau();
+    unsigned __int128 final_tau_q = get_tau_q();
+    double final_tau = au_q_to_double(final_tau_q);
     vector<TopKItem> results;
     if (use_minau_mode) {
         results = move(minau_results);
@@ -1537,38 +1809,58 @@ int main(int argc, const char *argv[]) {
             cout << "    \"k\": " << top_k << ",\n";
         }
         cout << "    \"mode\": \"" << mode_name(run_mode) << "\",\n";
+        cout << "    \"bound\": \"" << bound_name(bound_mode) << "\",\n";
+        cout << "    \"compress\": " << (compress_seq_supps ? "true" : "false") << ",\n";
         cout << "    \"util\": \"" << json_escape(util_spec) << "\",\n";
         cout << fixed << setprecision(6);
         cout << "    \"max_util\": " << max_util << ",\n";
         cout << "    \"num_sequences\": " << sDB.size() << ",\n";
-        cout << "    \"max_seq_len\": " << max_seq_len << "\n";
+        cout << "    \"max_seq_len\": " << max_seq_len << ",\n";
+        cout << "    \"feasible_max_len\": " << feasible_max_len << "\n";
         cout << "  },\n";
         cout << "  \"summary\": {\n";
         cout << "    \"mode\": \"" << mode_name(run_mode) << "\",\n";
+        cout << "    \"bound\": \"" << bound_name(bound_mode) << "\",\n";
+        cout << "    \"compress\": " << (compress_seq_supps ? "true" : "false") << ",\n";
         cout << "    \"util\": \"" << json_escape(util_spec) << "\",\n";
-        cout << fixed << setprecision(9);
-        cout << "    \"tau\": " << final_tau << ",\n";
+        cout << "    \"tau\": " << format_au_q(final_tau_q) << ",\n";
         cout << fixed << setprecision(3);
         cout << "    \"total_ms\": " << metrics.total_ms << ",\n";
         cout << "    \"read_ms\": " << metrics.read_ms << ",\n";
         cout << "    \"index_ms\": " << metrics.index_ms << ",\n";
         cout << "    \"intersect_ms\": " << metrics.intersect_ms << ",\n";
+        cout << "    \"bound_ms\": " << metrics.bound_ms << ",\n";
+        cout << "    \"filter_ms\": " << metrics.filter_ms << ",\n";
+        cout << "    \"gen_ms\": " << metrics.gen_ms << ",\n";
         cout << "    \"peak_ram_mb\": " << metrics.peak_ram_mb << ",\n";
+        cout << "    \"feasible_max_len\": " << feasible_max_len << ",\n";
         cout << "    \"cands\": " << metrics.candidates_generated << ",\n";
+        cout << "    \"pruned_filter\": " << metrics.pruned_filter << ",\n";
         cout << "    \"pruned_global\": " << metrics.pruned_global << ",\n";
         cout << "    \"pruned_seq\": " << metrics.pruned_seq << ",\n";
         cout << "    \"early_stops\": " << metrics.early_stops << ",\n";
         cout << "    \"seq_calls\": " << metrics.seq_counter_calls << ",\n";
         cout << "    \"pos_checks\": " << metrics.pos_checks << ",\n";
+        if (bound_stats_mode) {
+            double avg_ratio = (metrics.bound_checks > 0) ? (metrics.bound_ratio_sum / metrics.bound_checks) : 1.0;
+            cout << fixed << setprecision(6);
+            cout << "    \"bound_checks\": " << metrics.bound_checks << ",\n";
+            cout << "    \"bound_h_tighter\": " << metrics.bound_h_tighter << ",\n";
+            cout << "    \"bound_equal\": " << metrics.bound_equal << ",\n";
+            cout << "    \"bound_extra_pruned\": " << metrics.bound_extra_pruned << ",\n";
+            cout << "    \"bound_ratio_avg\": " << avg_ratio << ",\n";
+            cout << "    \"bound_ratio_min\": " << metrics.bound_ratio_min << ",\n";
+            cout << "    \"bound_ratio_max\": " << metrics.bound_ratio_max << ",\n";
+            cout << fixed << setprecision(3);
+        }
         cout << "    \"returned\": " << results.size() << "\n";
         cout << "  },\n";
         cout << "  \"patterns\": [\n";
         for (size_t i = 0; i < results.size(); i++) {
             if (i > 0) cout << ",\n";
             cout << "    {\"rank\": " << (i + 1)
-                 << ", \"motif\": \"" << json_escape(results[i].pattern) << "\"";
-            cout << fixed << setprecision(9);
-            cout << ", \"au\": " << results[i].avg_util;
+                 << ", \"motif\": \"" << json_escape(results[i].pattern) << "\""
+                 << ", \"au\": " << format_au_q(results[i].au_q);
             cout << fixed << setprecision(3);
             cout << ", \"au_display\": " << results[i].avg_util
                  << ", \"support\": " << results[i].support
@@ -1586,7 +1878,7 @@ int main(int argc, const char *argv[]) {
              << ", tau=" << final_tau << "):" << endl;
         for (size_t i = 0; i < results.size(); i++) {
             cout << (i + 1) << "\t" << results[i].pattern
-                 << "\t" << results[i].avg_util
+                 << "\t" << format_au_q(results[i].au_q)
                  << "\t" << results[i].support
                  << "\t" << results[i].pattern.size() << "\n";
         }
@@ -1595,14 +1887,21 @@ int main(int argc, const char *argv[]) {
     cout << fixed << setprecision(3);
     cout << "SUMMARY"
          << "\tmode=" << mode_name(run_mode)
+         << "\tbound=" << bound_name(bound_mode)
+         << "\tcompress=" << (compress_seq_supps ? 1 : 0)
          << "\tutil=" << util_spec
-         << "\ttau=" << final_tau
+         << "\ttau=" << format_au_q(final_tau_q)
          << "\ttotal_ms=" << metrics.total_ms
          << "\tread_ms=" << metrics.read_ms
          << "\tindex_ms=" << metrics.index_ms
          << "\tintersect_ms=" << metrics.intersect_ms
+         << "\tbound_ms=" << metrics.bound_ms
+         << "\tfilter_ms=" << metrics.filter_ms
+         << "\tgen_ms=" << metrics.gen_ms
          << "\tpeak_ram_mb=" << metrics.peak_ram_mb
+         << "\tfeasible_max_len=" << feasible_max_len
          << "\tcands=" << metrics.candidates_generated
+         << "\tpruned_filter=" << metrics.pruned_filter
          << "\tpruned_global=" << metrics.pruned_global
          << "\tpruned_seq=" << metrics.pruned_seq
          << "\tearly_stops=" << metrics.early_stops
